@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::#content})}">
+<head><title>이행률 · 파트 회의</title></head>
+<body>
+<th:block id="content">
+<div class="page-head">
+    <div>
+        <p class="kicker" th:text="|약속한 주 기준 · 최근 ${n}주 · 파트 평균 ${t.avg}|"></p>
+        <h1>약속 이행률</h1>
+        <p class="hint">이행률 = 완료한 약속 수 ÷ 약속 수(완료 여부를 확인한 약속). 처음 한 달은 낮아도 평가에 쓰지 않습니다.</p>
+    </div>
+    <div class="row-actions no-print">
+        <a class="btn" th:href="@{/meet/rate(to=${prevTo},n=${n})}">← 이전</a>
+        <a class="btn" href="/meet/rate">최근</a>
+        <a class="btn" th:href="@{/meet/rate(to=${nextTo},n=${n})}">다음 →</a>
+        <a class="btn" th:href="@{/meet/rate(to=${to},n=${n == 12 ? 26 : 12})}" th:text="${n == 12} ? '26주 보기' : '12주 보기'"></a>
+        <th:block th:replace="~{meet-parts :: export('rate', '엑셀로')}"></th:block>
+    </div>
+</div>
+<th:block th:replace="~{meet-parts :: notice}"></th:block>
+<section class="card">
+    <div class="card-head"><h2>파트 전체 추이</h2></div>
+    <div class="mt-chart-wrap" th:utext="${t.chart}"></div>
+</section>
+<section class="card">
+    <div class="card-head"><h2>주차 × 사람</h2><span class="sub">칸: 이행률 (완료/약속). 주는 약속한 주의 월요일.</span></div>
+    <div class="table-wrap" data-nofold><table class="data mt-rate">
+        <thead><tr><th scope="col">이름</th><th scope="col" th:each="w : ${t.weeks}"><a th:href="@{/meet/week(w=${w.w})}" th:text="${w.label}"></a></th><th scope="col">평균</th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${t.rows}"><th scope="row" th:text="${r.name}"></th><td class="num" th:each="c : ${r.cells}" th:text="${c}"></td><td class="num"><b th:text="${r.avg}"></b></td></tr>
+        <tr class="mt-total"><th scope="row">파트 전체</th><td class="num" th:each="c : ${t.total}" th:text="${c}"></td><td class="num"><b th:text="${t.avg}"></b></td></tr>
+        </tbody>
+    </table></div>
+</section>
+</th:block>
+</body>
+</html>

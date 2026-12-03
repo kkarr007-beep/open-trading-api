@@ -57,7 +57,7 @@ public class Web {
     static final Map<String, String[]> GROUPS = Map.of(
         "home", new String[] { "홈", "/home" }, "work", new String[] { "업무", "/work" }, "audit", new String[] { "감사기록", "/cases" },
         "rules", new String[] { "사규", "/rules" }, "tools", new String[] { "점검", "/tools/card" }, "library", new String[] { "자료", "/library" },
-        "board", new String[] { "경영현황", "/board" }, "program", new String[] { "설정", "/settings" });
+        "board", new String[] { "경영현황", "/board" }, "meet", new String[] { "파트 회의", "/meet" }, "program", new String[] { "설정", "/settings" });
 
     @ModelAttribute
     public void common(HttpServletRequest req, Model model) {
@@ -77,6 +77,7 @@ public class Web {
         if (path.startsWith("/library")) navKey = path.equals("/library/new") ? "library/new" : path.equals("/library/categories") ? "library/categories" : "library";
         if (path.startsWith("/board")) navKey = path.startsWith("/board/entry") ? "board/entry" : path.startsWith("/board/issues") ? "board/issues"
             : path.startsWith("/board/report") ? "board/report" : path.startsWith("/board/settings") ? "board/settings" : "board";
+        if (path.startsWith("/meet")) { java.util.regex.Matcher mm = java.util.regex.Pattern.compile("^/meet(?:/([a-z-]+))?").matcher(path); navKey = mm.find() && mm.group(1) != null ? "meet/" + mm.group(1) : "meet"; }
         if (path.startsWith("/tools")) navKey = path.startsWith("/tools/card/settings") ? "tools/card/settings" : path.startsWith("/tools/card/exceptions") ? "tools/card/exceptions" : "tools/card";
         model.addAttribute("navKey", navKey);
         // 백업에서 되돌린 결과(한 번), 되돌리기 예약 중, 백업 폴더가 기록 폴더 안인 경우 알림
@@ -102,7 +103,7 @@ public class Web {
         String navGroup = path.equals("/home") || path.equals("/") || path.startsWith("/search") ? "home"
             : path.equals("/work/settings") || path.equals("/rules/settings") || path.startsWith("/board/settings") || path.startsWith("/tools/card/settings")
               || path.startsWith("/admin") || path.startsWith("/settings") || path.equals("/import") ? "program"
-            : path.startsWith("/work") ? "work" : path.startsWith("/rules") ? "rules" : path.startsWith("/library") ? "library" : path.startsWith("/board") ? "board" : path.startsWith("/tools") ? "tools"
+            : path.startsWith("/meet") ? "meet" : path.startsWith("/work") ? "work" : path.startsWith("/rules") ? "rules" : path.startsWith("/library") ? "library" : path.startsWith("/board") ? "board" : path.startsWith("/tools") ? "tools"
             : path.startsWith("/todo") || path.startsWith("/inbox") || path.startsWith("/cases") || path.startsWith("/files") || path.startsWith("/discipline") ? "audit" : "";
         model.addAttribute("navGroup", navGroup);
         model.addAttribute("qScope", Txt.str(req.getParameter("scope")));
@@ -129,6 +130,7 @@ public class Web {
             case "tools" -> new String[] { "/tools/card#new", "새 점검 회차" };
             case "library" -> new String[] { "/library?upload=1", "파일 올리기" };
             case "board" -> new String[] { "/board/entry", "실적 입력" };
+            case "meet" -> new String[] { "/meet/week", "주간 입력" };
             default -> new String[] { "/home", "홈으로" };
         };
         model.addAttribute("fabHref", fab[0]);

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::#content})}">
+<head><title>업무계획 고치기 · 파트 회의</title></head>
+<body>
+<th:block id="content">
+<div class="page-head">
+    <div>
+        <p class="kicker" th:text="|업무계획 ${x.No}번 · ${x.Area} › ${x.Category}${x.Active == 0 ? ' · 뺀 업무' : ''}|"></p>
+        <h1 th:text="${x.Name}">업무</h1>
+    </div>
+    <div class="row-actions no-print"><a class="btn" href="/meet/plan">업무계획 목록</a></div>
+</div>
+<th:block th:replace="~{meet-parts :: notice}"></th:block>
+<section class="card">
+    <form method="post" th:action="|/meet/plan/${x.Id}|" data-write="1">
+        <div class="form-grid">
+            <label class="field">번호<input type="number" name="no" min="0" max="999" th:value="${x.No}" /></label>
+            <label class="field">영역<input name="area" maxlength="40" th:value="${x.Area}" list="mt-areas" /></label>
+            <label class="field">분류<input name="category" maxlength="40" th:value="${x.Category}" /></label>
+            <label class="field">업무명<input name="name" maxlength="200" required th:value="${x.Name}" /></label>
+            <label class="field">주기<select name="cycle"><option th:each="c : ${CYCLES}" th:value="${c}" th:text="${c}" th:selected="${c == x.Cycle}"></option>
+                <option th:if="${!#lists.contains(CYCLES, x.Cycle)}" th:value="${x.Cycle}" th:text="${x.Cycle}" selected></option></select></label>
+            <label class="field">수행 분기<input name="quarters" maxlength="40" th:value="${x.Quarters}" placeholder="예: 1~4Q, 2Q, 4Q, 하반기(보류)" /></label>
+            <label class="field">구분<select name="type"><option value=""></option><option th:each="c : ${TYPES}" th:value="${c}" th:text="${c}" th:selected="${c == x.Type}"></option></select></label>
+            <label class="field">운영·검증<select name="opAudit"><option value="">미지정</option><option th:selected="${x.OpAudit == '운영'}">운영</option><option th:selected="${x.OpAudit == '검증'}">검증</option></select></label>
+            <label class="field">담당<input name="owner" maxlength="60" th:value="${x.Owner}" list="mt-names" /></label>
+            <label class="check"><input type="checkbox" name="needsParent" value="1" th:checked="${x.NeedsParent == 1}" /> 화재 자료 협조 필요</label>
+        </div>
+        <label class="field">참고 메모 (세부 수행 방법: 자료·방법·조치)<textarea name="note" rows="6" maxlength="4000" th:text="${x.Note}"></textarea></label>
+        <label class="field">바꾸는 사유<input name="reason" maxlength="300" placeholder="예: 3월 월간회의 계획 조정 — 화재 자료 지연" /></label>
+        <div class="row-actions"><button type="submit" class="btn btn-primary">저장(이력 남김)</button></div>
+    </form>
+</section>
+<section class="card no-print" th:if="${x.Active == 1}">
+    <h2>업무계획에서 빼기</h2>
+    <form method="post" th:action="|/meet/plan/${x.Id}/delete|" data-write="1" class="inline-form" data-confirm="이 업무를 업무계획에서 뺄까요? 지난 진척 기록과 이력은 남습니다.">
+        <label class="field grow">사유<input name="reason" maxlength="300" /></label>
+        <button type="submit" class="btn btn-danger">빼기</button>
+    </form>
+</section>
+<section class="card">
+    <div class="card-head"><h2>변경 이력</h2></div>
+    <p class="empty" th:if="${#lists.isEmpty(hist)}">아직 바꾼 내용이 없습니다.</p>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(hist)}"><table class="data">
+        <thead><tr><th scope="col">바꾼 때</th><th scope="col">항목</th><th scope="col">전</th><th scope="col">후</th><th scope="col">사유</th></tr></thead>
+        <tbody><tr th:each="h : ${hist}"><td class="nowrap" th:text="${h.AtDisplay}"></td><td th:text="${h.Field}"></td><td th:text="${h.Old}"></td><td th:text="${h.New}"></td><td th:text="${h.Reason}"></td></tr></tbody>
+    </table></div>
+</section>
+<datalist id="mt-names"><option th:each="n : ${memberNames}" th:value="${n}"></option></datalist>
+<datalist id="mt-areas"><option th:each="a : ${areas}" th:value="${a}"></option></datalist>
+</th:block>
+</body>
+</html>

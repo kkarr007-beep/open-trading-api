@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::#content})}">
+<head><title>1:1 면담 · 파트 회의</title></head>
+<body>
+<th:block id="content">
+<div class="page-head">
+    <div>
+        <p class="kicker" th:text="|면담 기록 ${#lists.size(list)}건 · 격주 기준|"></p>
+        <h1>1:1 면담</h1>
+        <p class="hint">파트장만 보는 기록입니다. 후속 확인일이 지났는데 확인 결과가 없는 건과, 2주 넘게 면담이 없는 사람을 위에 보여 줍니다.</p>
+    </div>
+    <div class="row-actions no-print">
+        <a class="btn btn-primary" href="#new">면담 기록</a>
+        <th:block th:replace="~{meet-parts :: export('one', '엑셀로')}"></th:block>
+    </div>
+</div>
+<th:block th:replace="~{meet-parts :: notice}"></th:block>
+<div class="grid-2" th:unless="${#lists.isEmpty(due) and #lists.isEmpty(gaps)}">
+    <section class="card" th:unless="${#lists.isEmpty(due)}">
+        <div class="card-head"><h2>후속 확인할 면담 <span class="count" th:text="${#lists.size(due)}">0</span></h2></div>
+        <ul class="wlist"><li class="wrow" th:each="o : ${due}"><div class="t"><a th:href="|/meet/one?edit=${o.Id}#o-${o.Id}|" th:text="|${o.Name} · 후속 확인일 ${o.FollowDate}|"></a><small th:text="${o.Support}"></small></div>
+            <span class="pill mt-late">확인 필요</span></li></ul>
+    </section>
+    <section class="card" th:unless="${#lists.isEmpty(gaps)}">
+        <div class="card-head"><h2>면담할 때가 된 사람 <span class="count" th:text="${#lists.size(gaps)}">0</span></h2></div>
+        <ul class="wlist"><li class="wrow" th:each="g : ${gaps}"><div class="t"><span th:text="${g.name}"></span><small th:text="${g.days < 0} ? '면담 기록 없음' : |마지막 ${g.last} (${g.days}일 전)|"></small></div></li></ul>
+    </section>
+</div>
+<section class="card no-print" id="new">
+    <h2>면담 기록</h2>
+    <form method="post" action="/meet/one" data-write="1">
+        <div class="form-grid">
+            <label class="field">면담일<input type="date" name="date" th:value="${today}" required /></label>
+            <label class="field">대상<select name="memberId" required><option value="">고르세요</option><option th:each="m2 : ${members}" th:value="${m2.Id}" th:text="${m2.Name}"></option></select></label>
+            <label class="field">후속 확인일<input type="date" name="followDate" th:value="${follow}" /></label>
+        </div>
+        <div class="mt-cols">
+            <label class="field">고민 · 건의<textarea name="concern" rows="3" maxlength="2000"></textarea></label>
+            <label class="field">파트장 지원 약속<textarea name="support" rows="3" maxlength="2000"></textarea></label>
+        </div>
+        <button type="submit" class="btn btn-primary">기록</button>
+    </form>
+</section>
+<section class="card">
+    <div class="card-head"><h2>면담 기록</h2>
+        <form method="get" action="/meet/one" class="inline-form no-print"><select name="m" aria-label="사람" data-autosubmit><option value="">전체</option>
+            <option th:each="m2 : ${members}" th:value="${m2.Id}" th:text="${m2.Name}" th:selected="${m2.Id == m}"></option></select><button type="submit" class="btn btn-sm">보기</button></form></div>
+    <p class="empty" th:if="${#lists.isEmpty(list)}">면담 기록이 없습니다.</p>
+    <article class="mt-one" th:each="o : ${list}" th:id="|o-${o.Id}|">
+        <details th:open="${edit == o.Id or o.followDue}">
+            <summary><b th:text="|${o.Date} · ${o.Name}|"></b> <span class="muted" th:text="${#strings.abbreviate(o.Concern, 60)}"></span>
+                <span class="pill mt-late" th:if="${o.followDue}">후속 확인 필요</span><span class="pill ok" th:if="${!#strings.isEmpty(o.FollowResult)}">확인함</span></summary>
+            <form method="post" th:action="|/meet/one/${o.Id}|" data-write="1">
+                <div class="form-grid">
+                    <label class="field">면담일<input type="date" name="date" th:value="${o.Date}" required /></label>
+                    <label class="field">대상<select name="memberId"><option th:each="m2 : ${members}" th:value="${m2.Id}" th:text="${m2.Name}" th:selected="${m2.Id == o.MemberId}"></option>
+                        <option th:if="${o.Rested}" th:value="${o.MemberId}" th:text="${o.Name}" selected></option></select></label>
+                    <label class="field">후속 확인일<input type="date" name="followDate" th:value="${o.FollowDate}" /></label>
+                </div>
+                <div class="mt-cols">
+                    <label class="field">고민 · 건의<textarea name="concern" rows="3" maxlength="2000" th:text="${o.Concern}"></textarea></label>
+                    <label class="field">파트장 지원 약속<textarea name="support" rows="3" maxlength="2000" th:text="${o.Support}"></textarea></label>
+                </div>
+                <label class="field">확인 결과<textarea name="followResult" rows="2" maxlength="2000" th:text="${o.FollowResult}"></textarea></label>
+                <div class="row-actions"><button type="submit" class="btn btn-primary">저장</button></div>
+            </form>
+            <form method="post" th:action="|/meet/one/${o.Id}/delete|" data-write="1" data-confirm="이 면담 기록을 지울까요?" class="no-print"><button type="submit" class="btn btn-quiet btn-sm">지우기</button></form>
+        </details>
+    </article>
+</section>
+</th:block>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::#content})}">
+<head><title>월간 진척 · 파트 회의</title></head>
+<body>
+<th:block id="content">
+<div class="page-head">
+    <div>
+        <p class="kicker" th:text="|${ymLabel} 대상 업무 ${s.total}건 · 수행 분기와 주기로 자동 추림|"></p>
+        <h1 th:text="|월간 진척 · ${ymLabel}|">월간 진척</h1>
+        <p class="hint">업무마다 상태(정상·지연·완료·미착수)와 한 줄 메모를 적고 한 번에 저장합니다. 비어 있으면 지난달 상태를 참고로 보여 줍니다.</p>
+    </div>
+    <div class="row-actions no-print">
+        <a class="btn" th:href="@{/meet/month(ym=${prevYm})}">← 지난달</a>
+        <a class="btn" href="/meet/month">이번 달</a>
+        <a class="btn" th:href="@{/meet/month(ym=${nextYm})}">다음 달 →</a>
+        <a class="btn btn-primary" th:href="@{/meet/monthly-meeting(ym=${ym})}">월간회의 진행</a>
+        <th:block th:replace="~{meet-parts :: export('month', '엑셀로')}"></th:block>
+    </div>
+</div>
+<th:block th:replace="~{meet-parts :: notice}"></th:block>
+<ul class="mt-counts"><li th:each="e : ${s.counts}" th:classappend="${e.key == '지연' and e.value > 0} ? 'mt-late'"><span th:text="${e.key}"></span><b th:text="${e.value}"></b></li></ul>
+<form method="post" th:action="|/meet/month/${ym}|" data-write="1">
+<section class="card">
+    <div class="table-wrap"><table class="data mt-month">
+        <thead><tr><th scope="col">번호</th><th scope="col">업무명</th><th scope="col">주기·분기</th><th scope="col">담당</th><th scope="col">상태</th><th scope="col">한 줄 메모</th></tr></thead>
+        <tbody><tr th:each="r : ${s.rows}" th:classappend="${r.St == '지연'} ? 'mt-row-late'">
+            <td class="num" th:text="${r.No}"></td>
+            <td><a th:href="|/meet/plan/${r.Id}|" th:text="${r.Name}"></a><small class="muted" th:if="${r.extra}"> (대상 아님·기록 있음)</small></td>
+            <td class="nowrap" th:text="|${r.Cycle} · ${r.Quarters}|"></td>
+            <td th:text="${#strings.isEmpty(r.Owner) ? '-' : r.Owner}"></td>
+            <td><select th:name="|st_${r.Id}|" th:aria-label="|${r.Name} 상태|"><option value="">-</option>
+                <option th:each="x : ${STATUS}" th:value="${x}" th:text="${x}" th:selected="${x == r.St}"></option></select>
+                <small class="muted" th:if="${#strings.isEmpty(r.St) and !#strings.isEmpty(r.PrevSt)}" th:text="|지난달 ${r.PrevSt}|"></small></td>
+            <td><input th:name="|memo_${r.Id}|" th:value="${r.Memo}" maxlength="300" th:aria-label="|${r.Name} 메모|" /></td>
+        </tr></tbody>
+    </table></div>
+    <p class="empty" th:if="${#lists.isEmpty(s.rows)}">이번 달 대상 업무가 없습니다. 업무계획의 수행 분기를 확인하세요.</p>
+</section>
+<section class="card">
+    <div class="card-head"><h2>지적사항 조치율</h2><span class="sub" th:text="|${s.findRate} · 진단·감사 결과 지적 건수 대비 조치 완료 건수(직접 입력)|"></span></div>
+    <div class="form-grid">
+        <label class="field">지적 건수<input type="number" name="findTotal" min="0" max="9999" th:value="${mm.FindTotal}" /></label>
+        <label class="field">조치 완료 건수<input type="number" name="findClosed" min="0" max="9999" th:value="${mm.FindClosed}" /></label>
+    </div>
+</section>
+<p class="row-actions"><button type="submit" class="btn btn-primary">저장</button></p>
+</form>
+<section class="card" th:unless="${#lists.isEmpty(hold)}">
+    <div class="card-head"><h2>보류 업무</h2><span class="sub">수행 분기에 '보류'가 있어 대상에서 뺀 업무</span></div>
+    <ul><li th:each="x : ${hold}"><a th:href="|/meet/plan/${x.Id}|" th:text="|${x.No}. ${x.Name} (${x.Quarters})|"></a></li></ul>
+</section>
+</th:block>
+</body>
+</html>

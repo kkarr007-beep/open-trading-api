@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::#content})}">
+<head><title>명단 · 엑셀 · 파트 회의</title></head>
+<body>
+<th:block id="content">
+<div class="page-head">
+    <div>
+        <p class="kicker">파트 회의 설정</p>
+        <h1>명단 · 회의 설정 · 엑셀</h1>
+        <p class="hint">파트 회의 자료는 이 컴퓨터의 기록 파일에 함께 저장되어 프로그램 백업에 같이 들어갑니다.</p>
+    </div>
+</div>
+<th:block th:replace="~{meet-parts :: notice}"></th:block>
+<section class="card" id="roster">
+    <h2>파트 명단과 회의 시각</h2>
+    <form method="post" action="/meet/settings" data-write="1">
+        <div class="mt-cols">
+            <label class="field">파트원 (한 줄에 한 명, 이 순서로 화면과 발표 순번이 정해집니다)<textarea name="roster" rows="8" maxlength="1000" th:text="${roster}" placeholder="이름&#10;이름"></textarea></label>
+            <div>
+                <label class="field">주간회의 요일<select name="day"><option th:each="i : ${#numbers.sequence(1, 5)}" th:value="${i}" th:text="|${T_DAYS[i]}요일|" th:selected="${i == day}"></option></select></label>
+                <label class="field">회의 시각<input name="time" th:value="${time}" maxlength="5" placeholder="09:00" /></label>
+                <label class="field">사전 입력 마감 (회의 전 영업일, 시)<input type="number" name="deadline" min="0" max="23" th:value="${deadlineHour}" /></label>
+            </div>
+        </div>
+        <p class="hint" th:unless="${#lists.isEmpty(rested)}" th:text="|명단에서 뺀 사람(기록은 남음): ${#strings.listJoin(rested, ', ')}|"></p>
+        <button type="submit" class="btn btn-primary">저장</button>
+    </form>
+</section>
+<section class="card" id="import">
+    <h2>엑셀 양식 가져오기</h2>
+    <p class="hint">쓰던 '경영진단파트_주간회의_양식.xlsx'의 <b>주간입력 · 회의록 · 1대1면담</b> 시트를 가져옵니다. 이행률 시트는 가져오지 않고 다시 계산합니다.
+        명단에 없는 이름은 명단에 더합니다. 같은 주·같은 사람, 같은 회의일·같은 안건은 새로 더하지 않고 덮어씁니다.
+        엑셀의 '지난주 완료 수'는 약속별 완료 여부를 알 수 없어 개수로만 이행률을 셉니다.</p>
+    <form method="post" action="/meet/import" data-write="1" enctype="multipart/form-data">
+        <div class="drop">
+            <p class="drop-copy"><strong>엑셀 파일을 고르거나 끌어 놓으세요</strong> (xlsx · xls)</p>
+            <input type="file" name="upload" required accept=".xlsx,.xls,.xlsm" aria-label="엑셀 파일" />
+            <span class="drop-name" data-file-name hidden></span>
+        </div>
+        <button type="submit" class="btn btn-primary">가져오기</button>
+    </form>
+</section>
+<section class="card" id="export">
+    <h2>엑셀로 내려받기</h2>
+    <p class="row-actions">
+        <th:block th:replace="~{meet-parts :: export('all', '전체 (시트별)')}"></th:block>
+        <th:block th:replace="~{meet-parts :: export('weekly', '주간입력')}"></th:block>
+        <th:block th:replace="~{meet-parts :: export('minutes', '회의록')}"></th:block>
+        <th:block th:replace="~{meet-parts :: export('one', '1대1면담')}"></th:block>
+        <th:block th:replace="~{meet-parts :: export('rate', '이행률')}"></th:block>
+        <th:block th:replace="~{meet-parts :: export('plan,history', '업무계획·이력')}"></th:block>
+        <th:block th:replace="~{meet-parts :: export('month,retro', '월간 진척·회고')}"></th:block>
+    </p>
+</section>
+</th:block>
+</body>
+</html>

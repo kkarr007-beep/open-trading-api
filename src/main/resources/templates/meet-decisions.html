@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::#content})}">
+<head><title>결정 사항 · 파트 회의</title></head>
+<body>
+<th:block id="content">
+<div class="page-head">
+    <div>
+        <p class="kicker">주간회의 회의록</p>
+        <h1>결정 사항</h1>
+        <p class="hint">주간회의에서 정한 일입니다. 완료되지 않은 건은 다음 회의 시작 때 이월되어 나옵니다.</p>
+    </div>
+    <div class="row-actions no-print">
+        <a class="btn" href="/meet/decisions" th:classappend="${status == ''} ? 'btn-primary'">전체</a>
+        <a class="btn" th:each="s : ${DSTATUS}" th:href="@{/meet/decisions(status=${s})}" th:classappend="${status == s} ? 'btn-primary'" th:text="${s}"></a>
+        <th:block th:replace="~{meet-parts :: export('minutes', '엑셀로')}"></th:block>
+    </div>
+</div>
+<th:block th:replace="~{meet-parts :: notice}"></th:block>
+<section class="card">
+    <p class="empty" th:if="${#lists.isEmpty(list)}">결정 사항이 없습니다.</p>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(list)}"><table class="data">
+        <thead><tr><th scope="col">회의일</th><th scope="col">안건</th><th scope="col">제기자</th><th scope="col">결정 내용</th><th scope="col">담당</th><th scope="col">기한</th><th scope="col">상태</th><th scope="col"></th></tr></thead>
+        <tbody><tr th:each="d : ${list}" th:classappend="${d.Status == '완료'} ? 'mt-quiet'">
+            <td class="nowrap" th:text="${d.MeetDate}"></td><td th:text="${d.Agenda}"></td><td th:text="${d.RaisedBy}"></td><td class="pre" th:text="${d.Decision}"></td>
+            <td th:text="${d.Owner}"></td><td class="nowrap" th:classappend="${d.late} ? 'mt-late-t'" th:text="${#strings.isEmpty(d.Due) ? '-' : d.Due}"></td>
+            <td><form method="post" th:action="|/meet/decision/${d.Id}|" data-write="1" class="mt-st">
+                <select name="status" aria-label="상태" data-autosubmit><option th:each="s : ${DSTATUS}" th:value="${s}" th:text="${s}" th:selected="${s == d.Status}"></option></select>
+                <button type="submit" class="btn btn-sm">바꾸기</button></form></td>
+            <td><form method="post" th:action="|/meet/decision/${d.Id}/delete|" data-write="1" data-confirm="이 결정 사항을 지울까요?" class="no-print">
+                <button type="submit" class="btn btn-quiet btn-sm">지우기</button></form></td>
+        </tr></tbody>
+    </table></div>
+</section>
+</th:block>
+</body>
+</html>

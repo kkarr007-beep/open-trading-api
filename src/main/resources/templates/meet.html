@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::#content})}">
+<head><title>회의 홈 · 파트 회의</title></head>
+<body>
+<th:block id="content">
+<div class="page-head">
+    <div>
+        <p class="kicker" th:text="|${h.weekLabel} · 사전 입력 마감 ${h.deadline}|"></p>
+        <h1>파트 회의 홈</h1>
+        <p class="hint">주간회의는 실행 점검(이번 주 약속·막힌 것·결정 사항), 월간회의는 방향 점검(업무계획 진척·계획 조정·회고)입니다. 이 화면이 곧 회의 화면입니다.</p>
+    </div>
+    <div class="row-actions no-print">
+        <a class="btn btn-primary" th:href="@{/meet/weekly-meeting(w=${h.week})}">주간회의 시작</a>
+        <a class="btn" th:href="@{/meet/monthly-meeting(ym=${h.ym})}">월간회의</a>
+    </div>
+</div>
+<th:block th:replace="~{meet-parts :: notice}"></th:block>
+
+<ul class="metrics">
+    <li th:class="${#lists.isEmpty(h.missing)} ? 'metric-ok' : 'metric-bad'"><a th:href="@{/meet/week(w=${h.week})}"><span class="metric-top">이번 주 사전 입력</span>
+        <strong th:text="|${h.members - #lists.size(h.missing)} / ${h.members}명|">0</strong>
+        <span class="metric-sub" th:text="${#lists.isEmpty(h.missing)} ? '모두 입력' : |미입력: ${#strings.listJoin(h.missing, ', ')}${h.deadlinePassed ? ' (마감 지남)' : ''}|"></span></a></li>
+    <li th:class="${#lists.isEmpty(h.noComment)} ? 'metric-ok' : 'metric-bad'"><a th:href="@{/meet/week(w=${h.week})}"><span class="metric-top">코멘트 미응답</span>
+        <strong th:text="|${#lists.size(h.noComment)}건|">0</strong>
+        <span class="metric-sub" th:text="${#lists.isEmpty(h.noComment)} ? '입력 건마다 코멘트 달림' : ${#strings.listJoin(h.noComment, ', ')}"></span></a></li>
+    <li th:class="${h.lateDecisions > 0} ? 'metric-bad' : 'metric-ok'"><a href="/meet/decisions?status=진행"><span class="metric-top">미완료 결정 사항</span>
+        <strong th:text="|${#lists.size(h.openDecisions)}건|">0</strong>
+        <span class="metric-sub" th:text="${h.lateDecisions > 0} ? |기한 지남 ${h.lateDecisions}건| : '다음 회의에 이월'"></span></a></li>
+    <li class="metric-ok"><a href="/meet/rate"><span class="metric-top">지난주 약속 이행률(파트)</span><strong th:text="${h.lastRate}">—</strong><span class="metric-sub">평가에 쓰지 않습니다</span></a></li>
+</ul>
+
+<div class="grid-2">
+<section class="card">
+    <div class="card-head"><h2>미완료 결정 사항</h2><a class="sub" href="/meet/decisions">전체 보기</a></div>
+    <p class="empty" th:if="${#lists.isEmpty(h.openDecisions)}">남은 결정 사항이 없습니다.</p>
+    <ul class="wlist" th:unless="${#lists.isEmpty(h.openDecisions)}">
+        <li class="wrow" th:each="d : ${h.openDecisions}"><div class="t"><span th:text="${#strings.isEmpty(d.Decision) ? d.Agenda : d.Decision}"></span>
+            <small th:text="|${d.MeetDate} 회의 · 담당 ${#strings.isEmpty(d.Owner) ? '-' : d.Owner} · 기한 ${#strings.isEmpty(d.Due) ? '-' : d.Due}|"></small></div>
+            <span class="pill" th:text="${d.Status}"></span><span class="pill mt-late" th:if="${d.late}">기한 지남</span></li>
+    </ul>
+</section>
+<section class="card">
+    <div class="card-head"><h2>1:1 면담 챙길 일</h2><a class="sub" href="/meet/one">면담 기록</a></div>
+    <p class="empty" th:if="${#lists.isEmpty(h.followDue) and #lists.isEmpty(h.oneGaps)}">챙길 면담이 없습니다.</p>
+    <ul class="wlist">
+        <li class="wrow" th:each="o : ${h.followDue}"><div class="t"><a th:href="|/meet/one?edit=${o.Id}#o-${o.Id}|" th:text="|${o.Name} 후속 확인 (${o.FollowDate})|"></a>
+            <small th:text="${o.Support}"></small></div><span class="pill mt-late">확인 필요</span></li>
+        <li class="wrow" th:each="g : ${h.oneGaps}"><div class="t"><span th:text="|${g.name} 면담 ${g.days < 0 ? '기록 없음' : g.days + '일 전'}|"></span>
+            <small>격주 면담 기준 2주 넘음</small></div></li>
+    </ul>
+</section>
+</div>
+
+<section class="card">
+    <div class="card-head"><h2 th:text="|${h.month.total}건 · 이번 달 업무 진척|">이번 달 진척</h2><a class="sub" th:href="@{/meet/month(ym=${h.ym})}">진척 입력</a></div>
+    <ul class="mt-counts"><li th:each="e : ${h.month.counts}" th:classappend="${e.key == '지연' and e.value > 0} ? 'mt-late'"><span th:text="${e.key}"></span><b th:text="${e.value}"></b></li></ul>
+    <p th:if="${!#lists.isEmpty(h.month.late)}"><strong class="mt-late-t">지연:</strong> <th:block th:each="r, st : ${h.month.late}"><span th:text="${r.Name}"></span><th:block th:unless="${st.last}">, </th:block></th:block></p>
+</section>
+</th:block>
+</body>
+</html>

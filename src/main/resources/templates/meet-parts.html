@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="notice">
+    <p class="mt-privacy no-print" role="note"><strong>고객 개인정보(이름·주민번호·연락처·진단명 등) 입력 금지</strong> · 업무 메모에는 사건번호 수준까지만 적습니다.</p>
+    <p class="banner warn" th:if="${noMembers}">파트 명단이 아직 없습니다. <a href="/meet/settings">명단 · 엑셀</a>에서 파트원 이름을 넣거나, 쓰던 엑셀 양식을 가져오세요.</p>
+</th:block>
+<th:block th:fragment="export(what, label)">
+    <a class="btn" th:href="@{/meet/export.xls(what=${what})}" th:text="${label}">엑셀로 내려받기</a>
+</th:block>
+</body>
+</html>

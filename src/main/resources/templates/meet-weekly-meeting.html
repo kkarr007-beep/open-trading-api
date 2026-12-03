@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::#content})}">
+<head><title>주간회의 진행 · 파트 회의</title></head>
+<body>
+<th:block id="content">
+<div class="page-head">
+    <div>
+        <p class="kicker" th:text="|${meetDay}요일 ${meetDate} · 30분 진행|"></p>
+        <h1 th:text="|주간회의 · ${wLabel}|">주간회의</h1>
+        <p class="hint">① 이행률(5분) → ② 막힌 것(20분) → ③ 결정 사항(5분). 지난 회의의 미완료 결정은 맨 위에 이월되어 나옵니다.</p>
+    </div>
+    <div class="row-actions no-print">
+        <a class="btn" th:href="@{/meet/weekly-meeting(w=${prevW})}">← 지난주</a>
+        <a class="btn" th:href="@{/meet/weekly-meeting(w=${thisW})}">이번 주</a>
+        <a class="btn" th:href="@{/meet/weekly-meeting(w=${nextW})}">다음 주 →</a>
+        <a class="btn" th:href="@{/meet/week(w=${w})}">입력 화면</a>
+        <th:block th:replace="~{meet-parts :: export('minutes', '회의록 엑셀')}"></th:block>
+    </div>
+</div>
+<th:block th:replace="~{meet-parts :: notice}"></th:block>
+
+<section class="card" id="carry">
+    <div class="card-head"><h2>이월된 결정 사항 <span class="count" th:text="${#lists.size(carried)}">0</span></h2><span class="sub">지난 회의에서 정했고 아직 끝나지 않은 건. 상태를 바꿔 주세요.</span></div>
+    <p class="empty" th:if="${#lists.isEmpty(carried)}">이월된 결정 사항이 없습니다.</p>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(carried)}"><table class="data">
+        <thead><tr><th scope="col">회의일</th><th scope="col">안건</th><th scope="col">결정 내용</th><th scope="col">담당</th><th scope="col">기한</th><th scope="col">상태</th></tr></thead>
+        <tbody><th:block th:each="d : ${carried}"><tr th:replace="~{:: drow(${d})}"></tr></th:block></tbody>
+    </table></div>
+</section>
+
+<section class="card" id="rate">
+    <div class="card-head"><h2>① 지난주 약속 이행률</h2><span class="sub" th:text="|파트 전체 ${partRate}|"></span></div>
+    <ul class="mt-rates">
+        <li th:each="r : ${rates}"><span class="n" th:text="${r.name}"></span>
+            <span class="bar" aria-hidden="true"><i th:style="|width:${r.pct < 0 ? 0 : r.pct}%|"></i></span>
+            <b th:text="${r.rate}"></b><small class="muted" th:text="${r.count}"></small></li>
+    </ul>
+    <p class="hint">이행률 = 완료한 약속 수 ÷ 확인한 약속 수. 평가에 쓰지 않습니다.</p>
+</section>
+
+<section class="card" id="block">
+    <div class="card-head"><h2>② 막힌 것 <span class="count" th:text="${#lists.size(blockers)}">0</span></h2><span class="sub">논의 필요 건이 위에 옵니다</span></div>
+    <p class="empty" th:if="${#lists.isEmpty(blockers)}">적힌 막힌 것이 없습니다.</p>
+    <article class="mt-block" th:each="b : ${blockers}">
+        <p><span class="pill warn" th:if="${b.Need == 1}">논의 필요</span> <b th:text="${b.Name}"></b></p>
+        <p class="pre" th:text="${b.Blocker}"></p>
+        <p class="muted" th:if="${!#strings.isEmpty(b.Comment)}" th:text="|파트장 코멘트: ${b.Comment}|"></p>
+        <details class="no-print"><summary class="btn btn-quiet btn-sm">이 건으로 결정 기록</summary>
+            <form method="post" action="/meet/decision" data-write="1" class="form-grid">
+                <input type="hidden" name="meetDate" th:value="${meetDate}" /><input type="hidden" name="raisedBy" th:value="${b.Name}" />
+                <input type="hidden" name="agenda" th:value="${#strings.abbreviate(b.Blocker, 290)}" />
+                <label class="field">결정 내용<input name="decision" maxlength="1000" required /></label>
+                <label class="field">담당<input name="owner" maxlength="30" list="mt-names" /></label>
+                <label class="field">기한<input type="date" name="due" /></label>
+                <button type="submit" class="btn btn-primary">기록</button>
+            </form></details>
+    </article>
+</section>
+
+<section class="card" id="decide">
+    <div class="card-head"><h2>③ 오늘 결정 사항 <span class="count" th:text="${#lists.size(todayDecisions)}">0</span></h2></div>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(todayDecisions)}"><table class="data">
+        <thead><tr><th scope="col">회의일</th><th scope="col">안건</th><th scope="col">결정 내용</th><th scope="col">담당</th><th scope="col">기한</th><th scope="col">상태</th></tr></thead>
+        <tbody><th:block th:each="d : ${todayDecisions}"><tr th:replace="~{:: drow(${d})}"></tr></th:block></tbody>
+    </table></div>
+    <form method="post" action="/meet/decision" data-write="1" class="form-grid no-print">
+        <input type="hidden" name="meetDate" th:value="${meetDate}" />
+        <label class="field">안건<input name="agenda" maxlength="300" /></label>
+        <label class="field">제기자<input name="raisedBy" maxlength="30" list="mt-names" /></label>
+        <label class="field">결정 내용<input name="decision" maxlength="1000" required /></label>
+        <label class="field">담당<input name="owner" maxlength="30" list="mt-names" /></label>
+        <label class="field">기한<input type="date" name="due" /></label>
+        <button type="submit" class="btn btn-primary">결정 기록</button>
+    </form>
+    <datalist id="mt-names"><option th:each="n : ${memberNames}" th:value="${n}"></option></datalist>
+</section>
+
+<th:block th:if="${false}">
+    <tr th:fragment="drow(d)" th:classappend="${d.Status == '완료'} ? 'mt-quiet'">
+        <td class="nowrap" th:text="${d.MeetDate}"></td><td th:text="${d.Agenda}"></td><td class="pre" th:text="${d.Decision}"></td>
+        <td th:text="${d.Owner}"></td><td class="nowrap" th:classappend="${d.late} ? 'mt-late-t'" th:text="${#strings.isEmpty(d.Due) ? '-' : d.Due}"></td>
+        <td><form method="post" th:action="|/meet/decision/${d.Id}|" data-write="1" class="mt-st">
+            <select name="status" aria-label="상태" data-autosubmit><option th:each="s : ${DSTATUS}" th:value="${s}" th:text="${s}" th:selected="${s == d.Status}"></option></select>
+            <button type="submit" class="btn btn-sm">바꾸기</button></form>
+            <small class="muted" th:if="${d.weeksOpen > 0}" th:text="|${d.weeksOpen}주째|"></small></td>
+    </tr>
+</th:block>
+</th:block>
+</body>
+</html>

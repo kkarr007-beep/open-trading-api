@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::#content})}">
+<head><title>월간회의 진행 · 파트 회의</title></head>
+<body>
+<th:block id="content">
+<div class="page-head">
+    <div>
+        <p class="kicker">60분 진행 · 진척 → 발표 → 조정 → 회고 → 확정</p>
+        <h1 th:text="|월간회의 · ${ymLabel}|">월간회의</h1>
+        <p class="hint">회의 결과는 대표·전무 보고용 월간 업무보고 초안(Word)으로 바로 받을 수 있습니다.</p>
+    </div>
+    <div class="row-actions no-print">
+        <a class="btn" th:href="@{/meet/monthly-meeting(ym=${prevYm})}">← 지난달</a>
+        <a class="btn" href="/meet/monthly-meeting">이번 달</a>
+        <a class="btn" th:href="@{/meet/monthly-meeting(ym=${nextYm})}">다음 달 →</a>
+        <a class="btn btn-primary" th:href="|/meet/monthly-meeting/${ym}/report.docx|">업무보고 초안(Word)</a>
+        <th:block th:replace="~{meet-parts :: export('month,retro', '엑셀로')}"></th:block>
+    </div>
+</div>
+<th:block th:replace="~{meet-parts :: notice}"></th:block>
+
+<section class="card" id="progress">
+    <div class="card-head"><h2>① 월간 진척 (15분)</h2><a class="sub" th:href="@{/meet/month(ym=${ym})}">진척 입력</a></div>
+    <ul class="mt-counts"><li th:each="e : ${s.counts}" th:classappend="${e.key == '지연' and e.value > 0} ? 'mt-late'"><span th:text="${e.key}"></span><b th:text="${e.value}"></b></li></ul>
+    <div class="grid-2">
+        <div>
+            <h3 class="h3" th:text="|지연 업무 ${#lists.size(s.late)}건|"></h3>
+            <p class="empty" th:if="${#lists.isEmpty(s.late)}">지연 업무가 없습니다.</p>
+            <ul><li th:each="r : ${s.late}"><b class="mt-late-t" th:text="${r.Name}"></b> <span th:text="|${#strings.isEmpty(r.Owner) ? '' : '(' + r.Owner + ') '}${r.Memo}|"></span></li></ul>
+        </div>
+        <div>
+            <h3 class="h3" th:text="|이번 달 주간 약속 이행률 ${s.monthRate}|"></h3>
+            <ul class="mt-plain"><li th:each="w : ${s.weeks}"><span th:text="${w.label}"></span> <b th:text="${w.rate}"></b></li></ul>
+            <form method="post" th:action="|/meet/monthly-meeting/${ym}/find|" data-write="1" class="inline-form">
+                <label class="field">지적 건수<input type="number" name="findTotal" min="0" th:value="${mm.FindTotal}" /></label>
+                <label class="field">조치 완료<input type="number" name="findClosed" min="0" th:value="${mm.FindClosed}" /></label>
+                <button type="submit" class="btn" th:text="|조치율 ${s.findRate} 저장|"></button>
+            </form>
+        </div>
+    </div>
+</section>
+
+<section class="card" id="present">
+    <div class="card-head"><h2>② 진단 과제 발표 (20분)</h2><span class="sub">발표 순번은 명단 순서대로 매달 돌아갑니다</span></div>
+    <form method="post" th:action="|/meet/monthly-meeting/${ym}/present|" data-write="1">
+        <div class="form-grid">
+            <label class="field">발표자<select name="presenter"><option value="">-</option><option th:each="n : ${memberNames}" th:value="${n}" th:text="${n}" th:selected="${n == presenter}"></option></select></label>
+            <label class="field">과제명<input name="title" maxlength="200" th:value="${mm.Title}" /></label>
+        </div>
+        <label class="field">메모<textarea name="notes" rows="3" maxlength="4000" th:text="${mm.Notes}"></textarea></label>
+        <button type="submit" class="btn btn-primary">저장</button>
+    </form>
+</section>
+
+<section class="card" id="adjust">
+    <div class="card-head"><h2>③ 환경 변화와 계획 조정 (10분)</h2><a class="sub" href="/meet/plan">업무계획 고치기</a></div>
+    <form method="post" th:action="|/meet/monthly-meeting/${ym}/adjust|" data-write="1">
+        <div class="mt-cols">
+            <label class="field">환경 변화<textarea name="env" rows="3" maxlength="4000" th:text="${mm.Env}" placeholder="한 줄에 하나"></textarea></label>
+            <label class="field">계획 조정 사항<textarea name="changes" rows="3" maxlength="4000" th:text="${mm.Changes}" placeholder="한 줄에 하나 (업무계획을 고치면 아래 이력에 자동으로 붙습니다)"></textarea></label>
+        </div>
+        <button type="submit" class="btn btn-primary">저장</button>
+    </form>
+    <h3 class="h3" th:text="|이 달 업무계획 변경 이력 ${#lists.size(hist)}건|"></h3>
+    <ul class="mt-plain"><li th:each="h : ${hist}" th:text="|${h.PlanName} · ${h.Field}${#strings.isEmpty(h.Old) and #strings.isEmpty(h.New) ? '' : ': ' + h.Old + ' → ' + h.New}${#strings.isEmpty(h.Reason) ? '' : ' (' + h.Reason + ')'}|"></li></ul>
+</section>
+
+<section class="card" id="retro">
+    <div class="card-head"><h2>④ 회고 (10분)</h2><span class="sub">각자 잘된 것·아쉬운 것·바꿀 것을 한 줄씩</span></div>
+    <form method="post" th:action="|/meet/monthly-meeting/${ym}/retro|" data-write="1">
+        <div class="table-wrap"><table class="data mt-retro">
+            <thead><tr><th scope="col">이름</th><th scope="col">잘된 것</th><th scope="col">아쉬운 것</th><th scope="col">바꿀 것</th></tr></thead>
+            <tbody><tr th:each="m : ${members}" th:with="r=${retros.get(m.Id)}">
+                <th scope="row" th:text="${m.Name}"></th>
+                <td><input th:name="|g_${m.Id}|" th:value="${r == null ? '' : r.Good}" maxlength="300" th:aria-label="|${m.Name} 잘된 것|" /></td>
+                <td><input th:name="|r_${m.Id}|" th:value="${r == null ? '' : r.Regret}" maxlength="300" th:aria-label="|${m.Name} 아쉬운 것|" /></td>
+                <td><input th:name="|c_${m.Id}|" th:value="${r == null ? '' : r.ChangeText}" maxlength="300" th:aria-label="|${m.Name} 바꿀 것|" /></td>
+            </tr></tbody>
+        </table></div>
+        <button type="submit" class="btn btn-primary">저장</button>
+    </form>
+</section>
+
+<section class="card" id="next">
+    <div class="card-head"><h2 th:text="|⑤ ${nextMon}월 우선순위와 담당 확정 (5분)|">⑤ 다음 달</h2></div>
+    <p class="hint" th:text="|${nextMon}월 대상 업무 ${#lists.size(nextTargets)}건: 담당은 업무계획에서 정합니다.|"></p>
+    <ul class="mt-chips"><li th:each="x : ${nextTargets}"><a th:href="|/meet/plan/${x.Id}|" th:text="|${x.Name}${#strings.isEmpty(x.Owner) ? '' : ' · ' + x.Owner}|"></a></li></ul>
+    <form method="post" th:action="|/meet/monthly-meeting/${ym}/next|" data-write="1">
+        <label class="field">다음 달 우선순위 (한 줄에 하나, 담당 함께)<textarea name="priorities" rows="4" maxlength="4000" th:text="${mm.Priorities}" placeholder="예: 보상 고객 여정 진단 착수 — 홍길동"></textarea></label>
+        <button type="submit" class="btn btn-primary">확정</button>
+    </form>
+</section>
+</th:block>
+</body>
+</html>

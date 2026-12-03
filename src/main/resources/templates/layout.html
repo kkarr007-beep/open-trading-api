@@ -69,6 +69,7 @@
             <a href="/tools/card" th:classappend="${(#strings.isEmpty(navGroup) ? 'home' : navGroup) == 'tools'} ? 'on'" th:aria-current="${(#strings.isEmpty(navGroup) ? 'home' : navGroup) == 'tools'} ? 'page'"><svg class="mi" aria-hidden="true"><use href="#i-card" xlink:href="#i-card"/></svg>점검</a>
             <a href="/library" th:classappend="${(#strings.isEmpty(navGroup) ? 'home' : navGroup) == 'library'} ? 'on'" th:aria-current="${(#strings.isEmpty(navGroup) ? 'home' : navGroup) == 'library'} ? 'page'"><svg class="mi" aria-hidden="true"><use href="#i-archive" xlink:href="#i-archive"/></svg>자료</a>
             <a href="/board" th:classappend="${(#strings.isEmpty(navGroup) ? 'home' : navGroup) == 'board'} ? 'on'" th:aria-current="${(#strings.isEmpty(navGroup) ? 'home' : navGroup) == 'board'} ? 'page'"><svg class="mi" aria-hidden="true"><use href="#i-chart" xlink:href="#i-chart"/></svg>경영</a>
+            <a href="/meet" th:classappend="${(#strings.isEmpty(navGroup) ? 'home' : navGroup) == 'meet'} ? 'on'" th:aria-current="${(#strings.isEmpty(navGroup) ? 'home' : navGroup) == 'meet'} ? 'page'"><svg class="mi" aria-hidden="true"><use href="#i-users" xlink:href="#i-users"/></svg>회의</a>
             <a href="/settings" th:classappend="${(#strings.isEmpty(navGroup) ? 'home' : navGroup) == 'program'} ? 'on'" th:aria-current="${(#strings.isEmpty(navGroup) ? 'home' : navGroup) == 'program'} ? 'page'"><svg class="mi" aria-hidden="true"><use href="#i-gear" xlink:href="#i-gear"/></svg>설정</a>
         </nav>
         <nav class="sn-group" data-group="home" th:hidden="${(#strings.isEmpty(navGroup) ? 'home' : navGroup) != 'home'}" aria-label="홈">
@@ -83,6 +84,7 @@
                 <a href="/tools/card" th:aria-current="${false} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-card" xlink:href="#i-card"/></svg><span>법인카드 점검</span></a>
                 <a href="/library" th:aria-current="${false} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-archive" xlink:href="#i-archive"/></svg><span>자료</span></a>
                 <a href="/board" th:aria-current="${false} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-chart" xlink:href="#i-chart"/></svg><span>경영현황</span></a>
+                <a href="/meet" th:aria-current="${false} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-users" xlink:href="#i-users"/></svg><span>파트 회의</span></a>
         </nav>
         <nav class="sn-group" data-group="work" th:hidden="${(#strings.isEmpty(navGroup) ? 'home' : navGroup) != 'work'}" aria-label="업무">
             <p class="sn-title">오늘</p>
@@ -174,6 +176,23 @@
                 <a href="/board/data/export" th:aria-current="${false} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-download" xlink:href="#i-download"/></svg><span>데이터 내려받기</span></a>
                 <a href="/board/settings" th:aria-current="${false} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-gear" xlink:href="#i-gear"/></svg><span>경영현황 설정</span></a>
         </nav>
+        <nav class="sn-group" data-group="meet" th:hidden="${(#strings.isEmpty(navGroup) ? 'home' : navGroup) != 'meet'}" aria-label="파트 회의">
+            <p class="sn-title">오늘</p>
+                <a href="/meet" th:aria-current="${navKey == 'meet'} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-home" xlink:href="#i-home"/></svg><span>회의 홈</span></a>
+            <p class="sn-title">주간회의</p>
+                <a href="/meet/week" th:aria-current="${navKey == 'meet/week'} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-pencil" xlink:href="#i-pencil"/></svg><span>주간 입력 · 코멘트</span></a>
+                <a href="/meet/weekly-meeting" th:aria-current="${navKey == 'meet/weekly-meeting'} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-chat" xlink:href="#i-chat"/></svg><span>주간회의 진행</span></a>
+                <a href="/meet/decisions" th:aria-current="${navKey == 'meet/decisions'} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-check" xlink:href="#i-check"/></svg><span>결정 사항</span></a>
+                <a href="/meet/rate" th:aria-current="${navKey == 'meet/rate'} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-trend" xlink:href="#i-trend"/></svg><span>이행률</span></a>
+            <p class="sn-title">월간회의</p>
+                <a href="/meet/plan" th:aria-current="${navKey == 'meet/plan'} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-list" xlink:href="#i-list"/></svg><span>업무계획</span></a>
+                <a href="/meet/month" th:aria-current="${navKey == 'meet/month'} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-table" xlink:href="#i-table"/></svg><span>월간 진척</span></a>
+                <a href="/meet/monthly-meeting" th:aria-current="${navKey == 'meet/monthly-meeting'} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-calendar" xlink:href="#i-calendar"/></svg><span>월간회의 진행</span></a>
+            <p class="sn-title">면담</p>
+                <a href="/meet/one" th:aria-current="${navKey == 'meet/one'} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-user" xlink:href="#i-user"/></svg><span>1:1 면담</span></a>
+            <p class="sn-title">설정</p>
+                <a href="/meet/settings" th:aria-current="${navKey == 'meet/settings'} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-gear" xlink:href="#i-gear"/></svg><span>명단 · 엑셀</span></a>
+        </nav>
         <nav class="sn-group" data-group="program" th:hidden="${(#strings.isEmpty(navGroup) ? 'home' : navGroup) != 'program'}" aria-label="설정">
             <p class="sn-title">설정</p>
                 <a href="/settings" th:aria-current="${path == '/settings'} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-gear" xlink:href="#i-gear"/></svg><span>일반 설정</span></a>
@@ -182,6 +201,7 @@
                 <a href="/rules/settings" th:aria-current="${navKey == 'rules/settings'} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-gear" xlink:href="#i-gear"/></svg><span>사규 설정</span></a>
                 <a href="/board/settings" th:aria-current="${navKey == 'board/settings'} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-gear" xlink:href="#i-gear"/></svg><span>경영현황 설정</span></a>
                 <a href="/tools/card/settings" th:aria-current="${navKey == 'tools/card/settings'} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-gear" xlink:href="#i-gear"/></svg><span>법인카드 점검 기준</span></a>
+                <a href="/meet/settings" th:aria-current="${false} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-gear" xlink:href="#i-gear"/></svg><span>파트 회의 설정</span></a>
             <p class="sn-title">데이터</p>
                 <a href="/import" th:aria-current="${navKey == 'import'} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-package" xlink:href="#i-package"/></svg><span>백업·복원·옮기기</span></a>
                 <a href="/admin" th:aria-current="${nav == 'admin'} ? 'page'"><svg class="ei" aria-hidden="true"><use href="#i-shield" xlink:href="#i-shield"/></svg><span>관리</span></a>

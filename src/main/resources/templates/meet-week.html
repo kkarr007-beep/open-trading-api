@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::#content})}">
+<head><title>주간 입력 · 파트 회의</title></head>
+<body>
+<th:block id="content">
+<div class="page-head">
+    <div>
+        <p class="kicker" th:text="|${meetDay}요일 주간회의(${meetDate}) · 사전 입력 마감 ${deadline}${deadlinePassed ? ' · 마감 지남' : ''}|"></p>
+        <h1 th:text="|주간 입력 · ${wLabel}|">주간 입력</h1>
+        <p class="hint">한 사람에 한 주 한 건입니다. 지난주 약속의 완료 여부를 표시하고, 이번 주 약속(최대 3개)과 막힌 것을 적은 뒤 파트장 코멘트를 남깁니다.</p>
+    </div>
+    <div class="row-actions no-print">
+        <a class="btn" th:href="@{/meet/week(w=${prevW})}">← 지난주</a>
+        <a class="btn" th:href="@{/meet/week(w=${thisW})}">이번 주</a>
+        <a class="btn" th:href="@{/meet/week(w=${nextW})}">다음 주 →</a>
+        <a class="btn btn-primary" th:href="@{/meet/weekly-meeting(w=${w})}">이 주 회의 진행</a>
+        <th:block th:replace="~{meet-parts :: export('weekly', '엑셀로')}"></th:block>
+    </div>
+</div>
+<th:block th:replace="~{meet-parts :: notice}"></th:block>
+<p class="mt-guide">약속은 <b>이번 주 안에 끝나는 일</b>로 적습니다. 예) ○○센터 진단 자료 요청 (좋음) · 진단 추진 (피함)</p>
+
+<nav class="mt-jump no-print" aria-label="사람으로 바로 가기" th:unless="${#lists.isEmpty(rows)}">
+    <a th:each="r : ${rows}" th:href="|#m-${r.m.Id}|" th:classappend="${r.submitted} ? 'on' : ''">
+        <span th:text="${r.m.Name}"></span><small th:text="${r.submitted} ? (${r.noComment} ? '코멘트 전' : '입력함') : '미입력'"></small></a>
+</nav>
+
+<section class="card mt-entry" th:each="r : ${rows}" th:id="|m-${r.m.Id}|">
+    <form method="post" th:action="|/meet/week/${w}/${r.m.Id}|" data-write="1">
+        <div class="card-head"><h2 th:text="${r.m.Name}">이름</h2>
+            <span class="pill" th:classappend="${r.submitted} ? 'ok' : 'warn'" th:text="${r.submitted} ? '입력함' : '미입력'"></span>
+            <span class="pill mt-late" th:if="${r.noComment}">코멘트 미응답</span></div>
+        <div class="mt-cols">
+            <div>
+                <h3 class="h3" th:text="|지난주 약속 이행 (${r.prevRate})|">지난주 약속</h3>
+                <p class="muted" th:if="${#lists.isEmpty(r.prev)}" th:text="${#strings.isEmpty(r.prevImp)} ? '지난주에 적은 약속이 없습니다.' : |지난주 이행률 ${r.prevImp}|"></p>
+                <ul class="mt-prev">
+                    <li th:each="x : ${r.prev}"><span class="mt-ptext" th:text="|${x.seq}. ${x.text}|"></span>
+                        <span class="mt-seg" role="radiogroup" th:aria-label="|약속 ${x.seq} 완료 여부|">
+                            <label><input type="radio" th:name="|d${x.seq}|" value="1" th:checked="${x.done == '1'}" /> 완료</label>
+                            <label><input type="radio" th:name="|d${x.seq}|" value="0" th:checked="${x.done == '0'}" /> 미완료</label>
+                            <label><input type="radio" th:name="|d${x.seq}|" value="" th:checked="${x.done == ''}" /> 미확인</label>
+                        </span></li>
+                </ul>
+            </div>
+            <div>
+                <h3 class="h3">이번 주 약속</h3>
+                <label class="field" th:each="i : ${#numbers.sequence(1, 3)}"><span th:text="|약속 ${i}|"></span>
+                    <input th:name="|p${i}|" th:value="${r.e.get('P' + i)}" maxlength="200" placeholder="이번 주 안에 끝나는 일" /></label>
+            </div>
+        </div>
+        <div class="mt-cols">
+            <label class="field">막힌 것 · 도움 필요<textarea name="blocker" rows="2" maxlength="2000" th:text="${r.e.get('Blocker')}"></textarea></label>
+            <label class="field">파트장 코멘트<textarea name="comment" rows="2" maxlength="2000" th:text="${r.e.get('Comment')}" placeholder="입력 건마다 하나 이상"></textarea></label>
+        </div>
+        <div class="row-actions">
+            <label class="check"><input type="checkbox" name="need" value="1" th:checked="${r.e.get('Need') == 1}" /> 회의에서 논의 필요</label>
+            <button type="submit" class="btn btn-primary">저장</button>
+        </div>
+    </form>
+</section>
+</th:block>
+</body>
+</html>
