@@ -419,6 +419,11 @@ table.data tbody th { background: transparent; color: var(--ink); }
 .mo-chip.ev { background: var(--paper-2); color: var(--ink); border: 1px dashed var(--line); }
 .mo-chip.done { text-decoration: line-through; opacity: .6; }
 .mo-chip:hover { text-decoration: none; filter: brightness(.96); }
+.mo-chip.late { background: var(--badge-bad-bg); color: var(--badge-bad-ink); }
+.mo-grid thead th a { color: inherit; }
+.wk-grid th[scope=row] { width: 110px; }
+.wk-grid .wk-off { background: var(--paper-2); }
+.wk-grid thead th small { display: block; font-weight: 400; }
 td.pre { white-space: pre-wrap; }
 
 /* ── 파트 회의 ── 흑백 위주, 지연만 붉은색 한 가지 */

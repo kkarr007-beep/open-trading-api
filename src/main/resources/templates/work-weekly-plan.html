@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::#content})}">
+<head><title>주간 계획 · 업무</title></head>
+<body>
+<th:block id="content">
+<div class="page-head">
+    <div>
+        <p class="kicker">주간 업무 등록 · 요일별 계획 · 실적 정리</p>
+        <h1 th:text="|주간 계획 · ${wLabel}|">주간 계획</h1>
+        <p class="hint">여기서 등록한 업무는 기한 날짜에 맞춰 달력, 오늘 할 일, 진행 상태판, 월간 계획 주차 칸, 주간 회의 자료에 함께 나옵니다. 다른 화면에서 넣은 이 주의 업무·일정도 여기에 모여 보입니다.</p>
+    </div>
+    <div class="row-actions no-print">
+        <a class="btn" th:href="@{/work/weekly(w=${prevW})}">← 지난주</a>
+        <a class="btn" href="/work/weekly">이번 주</a>
+        <a class="btn" th:href="@{/work/weekly(w=${nextW})}">다음 주 →</a>
+        <a class="btn" th:href="@{/work/monthly(m=${ym})}">월간 계획</a>
+        <a class="btn" th:href="@{/work/calendar(ym=${ym})}">달력</a>
+        <a class="btn" href="/work/report/weekly" th:if="${isThis}">주간 회의 자료</a>
+        <button type="button" class="btn" data-print>인쇄</button>
+    </div>
+</div>
+
+<ul class="metrics v2-kpi">
+    <li class="metric-ok"><a href="#grid"><span class="metric-top">이 주 업무</span><strong th:text="${v.total}">0</strong><span class="metric-sub">기한·기간이 이 주에 걸친 업무·지시</span></a></li>
+    <li class="metric-ok"><a href="#result"><span class="metric-top">완료</span><strong th:text="${v.done}">0</strong>
+        <span class="v2-bar"><i th:style="|width:${v.total == 0 ? 0 : v.done * 100 / v.total}%|"></i></span>
+        <span class="metric-sub" th:text="${v.total == 0} ? '등록된 업무 없음' : |${v.done * 100 / v.total}% 완료|"></span></a></li>
+    <li th:class="${v.late > 0} ? 'metric-bad' : 'metric-ok'"><a href="#result"><span class="metric-top">지연</span><strong th:text="${v.late}">0</strong><span class="metric-sub">이 주 업무 중 기한 지남</span></a></li>
+    <li th:class="${#lists.size(v.carry) > 0} ? 'metric-warn' : 'metric-ok'"><a href="#carry"><span class="metric-top">이어받을 일</span><strong th:text="${#lists.size(v.carry)}">0</strong><span class="metric-sub">지난 기한, 끝나지 않음</span></a></li>
+</ul>
+
+<!-- 등록 -->
+<section class="card no-print" id="add">
+    <div class="card-head"><h2>주간 업무 등록</h2><span class="sub">업무명만 적어도 됩니다. 기한을 비우면 이 주 금요일. 같은 이름의 진행 중 업무가 있으면 새로 만들지 않고 날짜·내용을 이어서 고칩니다.</span></div>
+    <form method="post" action="/work/weekly/save" data-write="1">
+        <input type="hidden" name="w" th:value="${w}" />
+        <datalist id="wk-cats"><option th:each="c : ${v.cats}" th:value="${c}"></option></datalist>
+        <div class="table-wrap"><table class="data mo-edit" id="wk-add">
+            <thead><tr><th scope="col">구분</th><th scope="col">업무</th><th scope="col">내용</th><th scope="col">담당</th><th scope="col">시작</th><th scope="col">기한</th></tr></thead>
+            <tbody><tr th:each="i : ${#numbers.sequence(0, 4)}">
+                <td><input th:name="|cat${i}|" list="wk-cats" maxlength="30" class="mo-cat" aria-label="구분" placeholder="예) 업무진단" /></td>
+                <td><input th:name="|item${i}|" maxlength="200" aria-label="업무" /></td>
+                <td><textarea th:name="|detail${i}|" rows="1" maxlength="4000" aria-label="내용"></textarea></td>
+                <td><select th:name="|owner${i}|" aria-label="담당"><option th:each="o : ${cfg.owners}" th:if="${o.on}" th:value="${o.id}" th:text="${o.n}" th:selected="${o.id == cfg.me}"></option></select></td>
+                <td><input type="date" th:name="|start${i}|" th:min="${w}" th:max="${sun}" aria-label="시작" /></td>
+                <td><input type="date" th:name="|due${i}|" th:value="${v.friday}" aria-label="기한" /></td>
+            </tr></tbody>
+        </table></div>
+        <p class="row-actions"><button type="button" class="btn" data-add-row="wk-add">줄 더하기</button>
+            <button type="submit" class="btn btn-primary">등록</button></p>
+    </form>
+</section>
+
+<!-- 요일별 -->
+<section class="card" id="grid">
+    <div class="card-head"><h2 th:text="|${wLabel} 요일별 계획|"></h2><span class="sub">업무·지시는 기한 날짜에, 일정은 그 날짜에 나옵니다. 기한이 이 주 밖인 기간 업무는 '주중 계속'. 누르면 업무 화면.</span></div>
+    <p class="empty" th:if="${#lists.isEmpty(v.grid)}">이 주에 걸친 업무·일정이 없습니다. 위에서 등록하세요.</p>
+    <div class="table-wrap" th:unless="${#lists.isEmpty(v.grid)}"><table class="data mo-grid wk-grid">
+        <thead><tr><th scope="col">구분</th>
+            <th scope="col" th:each="d : ${v.days}" th:classappend="${(d.today() ? 'mo-now ' : '') + (d.off() ? 'wk-off' : '')}">
+                <span th:text="${d.head()}"></span><small class="muted" th:if="${d.holiday() != null}" th:text="| ${d.holiday()}|"></small></th>
+            <th scope="col">주중 계속</th></tr></thead>
+        <tbody>
+        <tr th:each="g : ${v.grid}">
+            <th scope="row"><b th:text="${g.cat()}"></b><small class="muted" th:if="${g.total() > 0}" th:text="|${g.done()}/${g.total()} 완료|"></small></th>
+            <td th:each="cell, st : ${g.days()}" th:classappend="${(v.days[st.index].today() ? 'mo-now ' : '') + (v.days[st.index].off() ? 'wk-off' : '')}">
+                <a th:each="x : ${cell}" class="mo-chip" th:classappend="|${x.kind == 'event' ? 'ev' : ''} ${x.done ? 'done' : ''} ${x.kind != 'event' and W.dueTone(x) == 'bad' ? 'late' : ''}|"
+                   th:href="|/work/item/${x.id}|" th:title="${x.kind == 'event'} ? ${x.title} : |${x.title} · ${W.ownerName(x.ownerId)} · ${x.statusName}|"
+                   th:text="${x.kind == 'event' and !#strings.isEmpty(x.t1)} ? |${x.t1} ${x.title}| : ${x.title}"></a>
+            </td>
+            <td>
+                <a th:each="x : ${g.ongoing()}" class="mo-chip" th:classappend="${x.done} ? 'done'" th:href="|/work/item/${x.id}|"
+                   th:title="|${x.title} · ${x.start}~${x.due}|" th:text="|${x.title} (~${W.md(x.due)})|"></a>
+            </td>
+        </tr>
+        </tbody>
+    </table></div>
+</section>
+
+<!-- 이어받기 -->
+<section class="card no-print" id="carry" th:unless="${#lists.isEmpty(v.carry)}">
+    <div class="card-head"><h2 th:text="|이어받을 일 (${#lists.size(v.carry)})|"></h2><span class="sub">이 주 전에 기한이 지났는데 끝나지 않은 업무·지시입니다. 고르면 기한을 이 주로 옮기고 기한 변경 기록을 남깁니다.</span></div>
+    <form method="post" action="/work/weekly/carry" data-write="1">
+        <input type="hidden" name="w" th:value="${w}" />
+        <div class="table-wrap"><table class="data">
+            <thead><tr><th scope="col">이어받기</th><th scope="col">업무</th><th scope="col">구분</th><th scope="col">담당</th><th scope="col">상태</th><th scope="col" class="num">원래 기한</th></tr></thead>
+            <tbody><tr th:each="x : ${v.carry}">
+                <td><input type="checkbox" th:name="|c_${x.id}|" value="1" th:aria-label="|${x.title} 이어받기|" /></td>
+                <th scope="row"><a th:href="|/work/item/${x.id}|" th:text="${x.title}"></a></th>
+                <td th:text="${W.catOf(x)}"></td>
+                <td class="nowrap" th:text="${W.ownerName(x.ownerId)}"></td>
+                <td class="nowrap" th:text="${x.statusName}"></td>
+                <td class="num nowrap" th:text="${x.due}"></td>
+            </tr></tbody>
+        </table></div>
+        <p class="row-actions"><label class="field">새 기한 <input type="date" name="due" th:value="${v.friday}" th:min="${w}" th:max="${sun}" /></label>
+            <button type="submit" class="btn btn-primary">고른 업무 이 주로 이어받기</button></p>
+    </form>
+</section>
+
+<!-- 실적 -->
+<section class="card" id="result">
+    <div class="card-head"><h2>주간 실적 정리</h2><span class="sub">상태를 바꾸고 한 줄 실적을 적으면 업무의 진행 기록에 남습니다. 완료로 바꾸면 달력·상태판·월간 계획에도 바로 반영됩니다.</span></div>
+    <p class="empty" th:if="${#lists.isEmpty(v.results)}">이 주의 업무가 없습니다.</p>
+    <form method="post" action="/work/weekly/result" data-write="1" th:unless="${#lists.isEmpty(v.results)}">
+        <input type="hidden" name="w" th:value="${w}" />
+        <div class="table-wrap"><table class="data mo-edit">
+            <thead><tr><th scope="col">업무</th><th scope="col">구분</th><th scope="col">담당</th><th scope="col" class="num">기한</th><th scope="col">상태</th><th scope="col">이번 주 실적 (한 줄)</th></tr></thead>
+            <tbody><tr th:each="x : ${v.results}">
+                <th scope="row"><a th:href="|/work/item/${x.id}|" th:text="${x.title}"></a></th>
+                <td th:text="${W.catOf(x)}"></td>
+                <td class="nowrap" th:text="${W.ownerName(x.ownerId)}"></td>
+                <td class="num nowrap" th:text="${x.due}"></td>
+                <td><select th:name="|s_${x.id}|" th:aria-label="|${x.title} 상태|">
+                    <option th:each="s : ${STATUS}" th:value="${s.key}" th:text="${s.value}" th:selected="${s.key == x.status}"></option></select></td>
+                <td><input th:name="|n_${x.id}|" maxlength="300" th:aria-label="|${x.title} 실적|" placeholder="예) 자료 요청 완료, 금요일 초안 보고" /></td>
+            </tr></tbody>
+        </table></div>
+        <p class="row-actions no-print"><button type="submit" class="btn btn-primary">실적 저장</button></p>
+    </form>
+</section>
+</th:block>
+</body>
+</html>

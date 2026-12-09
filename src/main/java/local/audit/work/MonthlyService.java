@@ -243,7 +243,7 @@ public class MonthlyService {
         for (String c : catOrder) { by.put(c, empty(weeks.size())); cnt.put(c, new int[2]); }
         for (WorkItem x : work.inMonth(ym)) {
             String cat = "기타";
-            if (x.tags != null) for (String t : x.tags) if (!"월간계획".equals(t) && catOrder.contains(t)) { cat = t; break; }
+            if (x.tags != null) for (String t : x.tags) if (!WorkService.planTag(t) && catOrder.contains(t)) { cat = t; break; }
             if ("event".equals(x.kind)) cat = catOrder.contains("일정") ? "일정" : cat;
             by.computeIfAbsent(cat, k -> empty(weeks.size()));
             int[] c = cnt.computeIfAbsent(cat, k -> new int[2]);

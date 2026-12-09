@@ -13,6 +13,7 @@
         <a class="btn" th:href="@{/work/monthly(m=${prevYm})}">← 지난달</a>
         <a class="btn" href="/work/monthly">이번 달</a>
         <a class="btn" th:href="@{/work/monthly(m=${nextYm})}">다음달 →</a>
+        <a class="btn" href="/work/weekly">주간 계획</a>
         <a class="btn" th:href="@{/work/calendar(ym=${ym})}">달력</a>
     </div>
 </div>
@@ -81,7 +82,7 @@
 <section class="card">
     <div class="card-head"><h2 th:text="|${ymLabel} 주차별 계획|"></h2><span class="sub">업무는 시작~기한이 그 주와 겹치면, 일정은 그 날짜의 주에 나옵니다. 누르면 업무 화면.</span></div>
     <div class="table-wrap"><table class="data mo-grid">
-        <thead><tr><th scope="col">구분</th><th scope="col" th:each="w : ${weeks}" th:classappend="${w.now()} ? 'mo-now'" th:text="${w.label()}"></th></tr></thead>
+        <thead><tr><th scope="col">구분</th><th scope="col" th:each="w : ${weeks}" th:classappend="${w.now()} ? 'mo-now'"><a th:href="@{/work/weekly(w=${w.from()})}" th:text="${w.label()}" title="이 주의 주간 계획"></a></th></tr></thead>
         <tbody>
         <tr th:each="g : ${grid}">
             <th scope="row"><b th:text="${g.cat()}"></b><small class="muted" th:if="${g.total() > 0}" th:text="|${g.done()}/${g.total()} 완료|"></small></th>

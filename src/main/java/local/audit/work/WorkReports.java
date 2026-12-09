@@ -164,6 +164,8 @@ public class WorkReports {
         String T = t.toString(), ws = Work.weekStart(t).toString(), we = Work.weekStart(t).plusDays(6).toString(), next = Work.weekStart(t).plusDays(13).toString();
         List<WorkItem> W = work.all().stream().filter(WorkItem::isWork).toList();
         Map<String, List<WorkItem>> sec = new LinkedHashMap<>();
+        sec.put("이번 주 계획 (주간 계획)", W.stream().filter(x -> WorkService.fromWeekly(x) && x.hasDue() && x.due.compareTo(ws) >= 0 && x.due.compareTo(we) <= 0)
+            .sorted(Comparator.comparing(x -> x.due)).toList());
         sec.put("이번 주 완료", W.stream().filter(x -> x.isDone() && x.doneAt.compareTo(ws) >= 0).toList());
         sec.put("지연", W.stream().filter(x -> WorkService.lateDays(x) > 0).sorted(Comparator.comparing(x -> x.due)).toList());
         sec.put("다음 1주 마감", W.stream().filter(x -> WorkService.isOpen(x) && x.hasDue() && x.due.compareTo(T) >= 0 && x.due.compareTo(next) <= 0)

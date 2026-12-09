@@ -272,6 +272,45 @@ class ModulesTest {
         assertNull(work.get(moved.id));
     }
 
+    @Test
+    void weeklyPlanRegistersCarriesAndRecordsResults() {
+        // 오늘은 2026-11-17(화). 이 주 월요일 2026-11-16, 금요일 2026-11-20
+        String r1 = work.upsertWeekly("2026-11-16", "업무진단", "○○센터 자료 요청", "1차 요청", "", "2026-11-18", "");
+        assertTrue(r1.startsWith("new:"));
+        WorkItem a = work.get(r1.substring(4));
+        assertEquals("2026-11-18", a.due);
+        assertTrue(a.tags.contains("업무진단") && a.tags.contains(WorkService.WEEKLY_TAG));
+        assertEquals("업무진단", WorkService.catOf(a));
+        // 같은 이름은 새로 만들지 않고 이어서 고친다
+        String r2 = work.upsertWeekly("2026-11-16", "업무진단", "○○센터 자료요청", "2차 요청", "2026-11-17", "2026-11-19", "");
+        assertEquals("upd:" + a.id, r2);
+        assertEquals("2026-11-19", work.get(a.id).due);
+        assertEquals("2026-11-17", work.get(a.id).start);
+        assertTrue(work.get(a.id).content.contains("2차 요청"));
+        // 달력(기한 날짜)·월간 주차 범위에 들어간다
+        assertTrue(work.calendar(java.time.YearMonth.of(2026, 11), null).stream().flatMap(List::stream)
+            .anyMatch(d -> d.date().toString().equals("2026-11-19") && d.items().stream().anyMatch(x -> x.id.equals(a.id))));
+        assertTrue(work.inMonth(java.time.YearMonth.of(2026, 11)).stream().anyMatch(x -> x.id.equals(a.id)));
+        // 요일별 보기
+        local.audit.work.WeeklyPlan plan = new local.audit.work.WeeklyPlan(work);
+        Map<String, Object> v = plan.view(java.time.LocalDate.of(2026, 11, 16));
+        @SuppressWarnings("unchecked") List<local.audit.work.WeeklyPlan.Row> grid = (List<local.audit.work.WeeklyPlan.Row>) v.get("grid");
+        assertTrue(grid.stream().anyMatch(g -> g.cat().equals("업무진단") && g.days().get(3).stream().anyMatch(x -> x.id.equals(a.id))));
+        assertEquals("2026년 11월 4주 (11/16~11/22)", local.audit.work.WeeklyPlan.label(java.time.LocalDate.of(2026, 11, 16)));
+        // 지난 기한 업무를 이 주로 이어받기
+        Op old = work.create("work", new HashMap<>(Map.of("title", "지난주 보고서", "due", "2026-11-12")));
+        assertTrue(((List<?>) plan.view(java.time.LocalDate.of(2026, 11, 16)).get("carry")).stream().anyMatch(x -> ((WorkItem) x).id.equals(old.id)));
+        assertEquals(1, work.carryToWeek(List.of(old.id), "2026-11-16", "2026-11-20"));
+        assertEquals("2026-11-20", work.get(old.id).due);
+        assertEquals(1, work.get(old.id).dueLog.size());
+        assertTrue(WorkService.fromWeekly(work.get(old.id)));
+        // 실적: 상태 + 한 줄 기록
+        assertTrue(work.weeklyResult(a.id, "done", "자료 받음", "2026-11-16"));
+        assertTrue(work.get(a.id).isDone());
+        assertTrue(work.get(a.id).log.stream().anyMatch(e -> e.t.contains("주간 실적: 자료 받음")));
+        assertFalse(work.weeklyResult(a.id, "done", "", "2026-11-16"));
+    }
+
     // ───────────── 2차: 되돌리기, 타임라인, 인사이트, 회의·쟁점 ─────────────
 
     @Test
@@ -305,7 +344,7 @@ class ModulesTest {
         assertNotNull(in.get("rate"));
         assertFalse(((List<?>) in.get("tips")).isEmpty());
         assertEquals(6, ((List<?>) in.get("months")).size());
-        assertEquals(4, ((Map<?, ?>) rep.weekly().get("sections")).size());
+        assertEquals(5, ((Map<?, ?>) rep.weekly().get("sections")).size());
         String plan = rep.monthPlan();
         assertTrue(plan.contains("2026년 12월 업무계획"));
         assertTrue(plan.contains("1. 정기 업무"));

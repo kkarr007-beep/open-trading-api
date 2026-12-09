@@ -35,8 +35,9 @@ public class WorkController {
     private final local.audit.LinkService links;
     private final local.audit.OriginalService originals;
     public WorkController(WorkService work, local.audit.work.WorkReports reports, local.audit.extract.TextReader reader, local.audit.Paths2 paths, local.audit.LinkService links,
-                          local.audit.OriginalService originals, local.audit.work.MonthlyService monthly) {
+                          local.audit.OriginalService originals, local.audit.work.MonthlyService monthly, local.audit.work.WeeklyPlan weeklyPlan) {
         this.monthly = monthly;
+        this.weeklyPlan = weeklyPlan;
         this.originals = originals;
         this.links = links;
         this.work = work;
@@ -46,6 +47,7 @@ public class WorkController {
     }
 
     private final local.audit.work.MonthlyService monthly;
+    private final local.audit.work.WeeklyPlan weeklyPlan;
 
     private void common(Model model) {
         model.addAttribute("cfg", work.config());
@@ -146,6 +148,74 @@ public class WorkController {
         return "work-inbox";
     }
 
+    // ───── 주간 계획: 한 주 업무 등록 · 요일별 보기 · 이어받기 · 실적 정리 ─────
+
+    @GetMapping("/work/weekly")
+    public String weeklyPage(@RequestParam(required = false) String w, Model model) {
+        common(model);
+        java.time.LocalDate mon = local.audit.work.WeeklyPlan.monday(w);
+        model.addAttribute("w", mon.toString());
+        model.addAttribute("wLabel", local.audit.work.WeeklyPlan.label(mon));
+        model.addAttribute("prevW", mon.minusWeeks(1).toString());
+        model.addAttribute("nextW", mon.plusWeeks(1).toString());
+        model.addAttribute("ym", java.time.YearMonth.from(mon).toString());
+        model.addAttribute("sun", mon.plusDays(6).toString());
+        model.addAttribute("isThis", mon.equals(Work.weekStart(Kst.today())));
+        model.addAttribute("v", weeklyPlan.view(mon));
+        return "work-weekly-plan";
+    }
+
+    @PostMapping("/work/weekly/save")
+    public Object weeklySave(@RequestParam Map<String, String> p, HttpServletRequest req) {
+        java.time.LocalDate mon = local.audit.work.WeeklyPlan.monday(p.get("w"));
+        String week = mon.toString(), fri = mon.plusDays(4).toString();
+        Op op = work.change("주간 업무 등록", () -> {
+            int made = 0, upd = 0;
+            for (int i = 0; i < 100; i++) {
+                if (!p.containsKey("item" + i)) continue;
+                if (Txt.blank(p.get("item" + i))) continue;
+                java.time.LocalDate s = Work.date(Txt.str(p.get("start" + i))), d = Work.date(Txt.str(p.get("due" + i)));
+                String res = work.upsertWeekly(week, p.get("cat" + i), p.get("item" + i), p.get("detail" + i),
+                    s == null ? "" : s.toString(), d == null ? fri : d.toString(), Txt.str(p.get("owner" + i)));
+                if (res == null) continue;
+                if (res.startsWith("new:")) made++; else upd++;
+            }
+            if (made + upd == 0) return Op.bad("등록할 업무를 한 줄 이상 적어 주세요.");
+            return Op.ok("주간 업무 " + (made + upd) + "건을 등록했습니다(새 업무 " + made + "건, 이어 받은 업무 " + upd + "건). 달력·오늘 할 일·월간 계획에도 함께 나옵니다.", week);
+        });
+        return Web.reply(req, op, op.ok ? "/work/weekly?w=" + week : null);
+    }
+
+    @PostMapping("/work/weekly/carry")
+    public Object weeklyCarry(@RequestParam Map<String, String> p, HttpServletRequest req) {
+        java.time.LocalDate mon = local.audit.work.WeeklyPlan.monday(p.get("w"));
+        java.time.LocalDate d = Work.date(Txt.str(p.get("due")));
+        String due = (d == null || d.isBefore(mon) || d.isAfter(mon.plusDays(6)) ? mon.plusDays(4) : d).toString();
+        List<String> ids = new java.util.ArrayList<>();
+        for (var e : p.entrySet()) if (e.getKey().startsWith("c_") && "1".equals(e.getValue())) ids.add(e.getKey().substring(2));
+        Op op = work.change("주간 이어받기", () -> {
+            if (ids.isEmpty()) return Op.bad("이어받을 업무를 고르세요.");
+            int n = work.carryToWeek(ids, mon.toString(), due);
+            return Op.ok(n + "건을 이 주(기한 " + Work.md(due) + ")로 이어받았습니다.", mon.toString());
+        });
+        return Web.reply(req, op, op.ok ? "/work/weekly?w=" + mon : null);
+    }
+
+    @PostMapping("/work/weekly/result")
+    public Object weeklyResultSave(@RequestParam Map<String, String> p, HttpServletRequest req) {
+        java.time.LocalDate mon = local.audit.work.WeeklyPlan.monday(p.get("w"));
+        Op op = work.change("주간 실적 정리", () -> {
+            int n = 0;
+            for (var e : p.entrySet()) {
+                if (!e.getKey().startsWith("s_")) continue;
+                String id = e.getKey().substring(2);
+                if (work.weeklyResult(id, e.getValue(), p.get("n_" + id), mon.toString())) n++;
+            }
+            return n == 0 ? Op.ok("바뀐 것이 없습니다.", mon.toString()) : Op.ok("주간 실적 " + n + "건을 반영했습니다. 업무 진행 기록에 남았습니다.", mon.toString());
+        });
+        return Web.reply(req, op, op.ok ? "/work/weekly?w=" + mon : null);
+    }
+
     // ───── 월간 계획: 월간 업무보고 올리기·미리보기·등록, 한 달 주차별 계획 ─────
 
     @GetMapping("/work/monthly")
@@ -167,7 +237,7 @@ public class WorkController {
         java.util.LinkedHashSet<String> cats = new java.util.LinkedHashSet<>();
         for (Object o : (List<?>) rec.get("plan")) cats.add(((local.audit.work.MonthlyReport.Row) o).cat());
         for (Object o : (List<?>) rec.get("status")) cats.add(((local.audit.work.MonthlyReport.Row) o).cat());
-        for (WorkItem x : work.inMonth(ym)) if (WorkService.fromMonthly(x)) for (String t : x.tags) if (!"월간계획".equals(t)) cats.add(t);
+        for (WorkItem x : work.inMonth(ym)) if (WorkService.fromMonthly(x) || WorkService.fromWeekly(x)) { String c = WorkService.catOf(x); if (!c.isEmpty()) cats.add(c); }
         cats.remove("");
         List<String> order = new java.util.ArrayList<>(cats);
         order.add("기타");

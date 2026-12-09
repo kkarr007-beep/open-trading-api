@@ -556,7 +556,11 @@ public class WorkService {
 
     /** 한 달(YYYY-MM)에 걸친 업무와 일정. 업무는 시작~기한이 그 달과 겹치면, 일정은 날짜가 그 달이면. */
     public List<WorkItem> inMonth(java.time.YearMonth ym) {
-        String a = ym.atDay(1).toString(), b = ym.atEndOfMonth().toString();
+        return inRange(ym.atDay(1).toString(), ym.atEndOfMonth().toString());
+    }
+
+    /** 기간(a~b, 날짜 글자)에 걸친 업무·지시와 그 기간의 일정. */
+    public List<WorkItem> inRange(String a, String b) {
         List<WorkItem> out = new ArrayList<>();
         for (WorkItem x : all()) {
             if ("event".equals(x.kind)) { if (!Txt.blank(x.date) && x.date.compareTo(a) >= 0 && x.date.compareTo(b) <= 0) out.add(x); continue; }
@@ -566,6 +570,91 @@ public class WorkService {
             if (s0.compareTo(b) <= 0 && e0.compareTo(a) >= 0) out.add(x);
         }
         return out;
+    }
+
+    // ───── 주간 계획 ─────
+
+    public static final String WEEKLY_TAG = "주간계획";
+
+    /** 주간 계획에서 넣은 업무(태그 '주간계획')인지. */
+    public static boolean fromWeekly(WorkItem x) { return x.tags != null && x.tags.contains(WEEKLY_TAG); }
+
+    /** 구분으로 쓰지 않는 태그(월간계획·주간계획). */
+    public static boolean planTag(String t) { return "월간계획".equals(t) || WEEKLY_TAG.equals(t); }
+
+    /** 업무의 구분: 계획 태그가 아닌 첫 태그. 없으면 빈 글자. */
+    public static String catOf(WorkItem x) {
+        if (x.tags != null) for (String t : x.tags) if (!Txt.blank(t) && !planTag(t)) return t;
+        return "";
+    }
+
+    /**
+     * 주간 업무 한 줄을 업무로. 같은 구분·같은 업무명의 끝나지 않은 업무가 있으면 새로 만들지 않고 날짜·내용을 이어서 고친다.
+     * 돌려주는 값: "new:ID" 또는 "upd:ID", 제목이 없으면 null.
+     */
+    public String upsertWeekly(String week, String cat, String title, String detail, String start, String due, String ownerId) {
+        String t = Txt.fit(Txt.clean(title, 200, false), 200, false);
+        if (Txt.blank(t)) return null;
+        String c = Txt.fit(Txt.str(cat).replace("#", "").strip(), 30, false);
+        String body = Txt.fit(Txt.str(detail), 20_000, true).strip();
+        WorkItem found = null;
+        for (WorkItem x : all()) {
+            if (!isOpen(x) || !norm(x.title).equals(norm(t))) continue;
+            if (c.isEmpty() || x.tags.contains(c)) { found = x; break; }
+        }
+        WorkItem x = found != null ? found : fresh("work");
+        if (found == null) {
+            x.title = t;
+            x.srcId = "weekly:" + week;
+            x.tags = new ArrayList<>();
+            addLog(x, "등록 (" + week + " 주간 계획에서)");
+        } else addLog(x, week + " 주간 계획 반영");
+        if (!c.isEmpty() && !x.tags.contains(c)) x.tags.add(0, c);
+        if (!x.tags.contains(WEEKLY_TAG)) x.tags.add(WEEKLY_TAG);
+        if (!Txt.blank(ownerId) && (found == null || !ownerId.equals(x.ownerId))) {
+            if (found != null) addLog(x, "담당 " + config().owner(x.ownerId).n + " → " + config().owner(ownerId).n);
+            x.ownerId = ownerId;
+        }
+        if (!Txt.blank(start)) x.start = start;
+        if (found == null) { x.due = Txt.str(due); x.due0 = x.due; }
+        else if (!Txt.blank(due)) setDue(x, due);
+        if (!x.start.isEmpty() && x.hasDue() && x.due.compareTo(x.start) < 0) x.start = x.due;
+        if (!body.isEmpty() && !x.content.contains(body)) x.content = (x.content.isBlank() ? "" : x.content + "\n\n") + "[" + week + " 주간] " + body;
+        if (found == null) store.add(x); else store.save(x);
+        return (found == null ? "new:" : "upd:") + x.id;
+    }
+
+    /** 끝나지 않은 업무를 이 주로 넘긴다(기한을 바꾸고 주간계획 태그를 붙인다). 넘긴 건수. */
+    public int carryToWeek(List<String> ids, String week, String due) {
+        int n = 0;
+        for (String id : ids) {
+            WorkItem x = get(id);
+            if (x == null || !(isOpen(x) || ("dir".equals(x.kind) && !x.isDone()))) continue;
+            setDue(x, due);
+            if (!Txt.blank(x.start) && x.start.compareTo(due) > 0) x.start = "";
+            if (x.isWork() && !x.tags.contains(WEEKLY_TAG)) x.tags.add(WEEKLY_TAG);
+            addLog(x, week + " 주간 계획으로 이어받음");
+            store.save(x);
+            n++;
+        }
+        return n;
+    }
+
+    /** 주간 실적: 상태를 바꾸고 한 줄 실적을 진행 기록에 남긴다. 바뀐 것이 있으면 true. */
+    public boolean weeklyResult(String id, String status, String note, String week) {
+        WorkItem x = get(id);
+        if (x == null) return false;
+        boolean ch = false;
+        List<WorkItem> save = new ArrayList<>(List.of(x));
+        if (Work.STATUS.containsKey(Txt.str(status)) && !status.equals(x.status) && (x.isWork() || "dir".equals(x.kind))) {
+            WorkItem n = setStatus(x, status);
+            if (n != null) save.add(n);
+            ch = true;
+        }
+        String t = Txt.fit(Txt.clean(note, 300, false), 300, false);
+        if (!Txt.blank(t)) { addLog(x, week + " 주간 실적: " + t); ch = true; }
+        if (ch) store.save(save);
+        return ch;
     }
 
     /** 수집함의 생각을 '나중에 할 일'(계획)로 돌린다. 같은 항목의 종류만 바꾸고 예상 시기·다시 볼 날을 적는다. */

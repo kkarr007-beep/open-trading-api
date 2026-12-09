@@ -797,3 +797,24 @@ document.addEventListener("click", function (e) {
   window.addEventListener("load", fit);
   var rt; window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(fit, 150); });
 })();
+
+/* 줄 더하기: [data-add-row="표 id"]를 누르면 그 표의 마지막 줄을 복사해 칸 이름의 번호를 하나 올리고 비운다. */
+(function () {
+  document.addEventListener("click", function (event) {
+    var b = event.target.closest("[data-add-row]");
+    if (!b) return;
+    var body = document.querySelector("#" + b.getAttribute("data-add-row") + " tbody");
+    if (!body || !body.rows.length) return;
+    var last = body.rows[body.rows.length - 1], row = last.cloneNode(true), n = body.rows.length;
+    if (n >= 100) return;
+    Array.prototype.forEach.call(row.querySelectorAll("input, select, textarea"), function (f) {
+      if (f.name) f.name = f.name.replace(/\d+$/, String(n));
+      if (f.tagName === "SELECT") f.selectedIndex = Array.prototype.findIndex.call(f.options, function (o) { return o.defaultSelected; });
+      else if (f.type !== "date" || !f.defaultValue) f.value = f.defaultValue || "";
+      else f.value = f.defaultValue;
+    });
+    body.appendChild(row);
+    var first = row.querySelector("input:not([type=hidden])");
+    if (first) first.focus();
+  });
+})();
