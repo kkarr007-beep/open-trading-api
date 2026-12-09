@@ -101,9 +101,11 @@ public class App {
         Thread watcher = new Thread(() -> {
             try {
                 long started = System.currentTimeMillis();
-                window.waitFor();
+                int code = window.waitFor();
                 // 창을 띄운 프로그램이 곧바로 끝났다면 다른 프로세스에 넘긴 것이다. 그때는 끝내지 않는다.
                 if (System.currentTimeMillis() - started > 5000) quit(context);
+                // 곧바로 오류로 끝났다면 창을 못 띄운 것이다. 기본 브라우저로 연다.
+                else if (code != 0) openBrowser(url);
             } catch (InterruptedException ignored) { }
         }, "window-watcher");
         watcher.setDaemon(true);
@@ -143,8 +145,8 @@ public class App {
                 candidates.add(root + "\\Naver\\Naver Whale\\Application\\whale.exe");
             }
         } else if (os.contains("mac")) {
-            candidates.add("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome");
-            candidates.add("/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge");
+            // 맥은 사파리로 연다. 크롬·엣지 전용 창은 설정(audit.browser-path)에 경로를 적었을 때만 쓴다.
+            // (오래된 맥에서는 크롬이 켜지자마자 멈추는 일이 있다)
         } else {
             for (String name : new String[] { "google-chrome", "chromium", "chromium-browser", "microsoft-edge" }) candidates.add("/usr/bin/" + name);
         }
@@ -161,8 +163,11 @@ public class App {
         try {
             String os = System.getProperty("os.name", "").toLowerCase();
             if (os.contains("win")) new ProcessBuilder("rundll32", "url.dll,FileProtocolHandler", url).start();
-            else if (os.contains("mac")) new ProcessBuilder("open", url).start();
-        } catch (IOException ignored) {
+            else if (os.contains("mac")) {
+                // 기본 브라우저가 크롬이어도 사파리로 연다. 사파리가 없으면 기본 브라우저로.
+                if (new ProcessBuilder("open", "-a", "Safari", url).start().waitFor() != 0) new ProcessBuilder("open", url).start();
+            }
+        } catch (IOException | InterruptedException ignored) {
             // 열지 못해도 프로그램은 계속 돈다.
         }
     }

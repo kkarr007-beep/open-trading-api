@@ -26,11 +26,11 @@ AuditRecord-Patch-3.8.0.zip  0540e7a2b69b18eb1e0698719541da57e33ea27bea813908f27
    [시스템 환경설정 → 보안 및 개인 정보 보호 → 일반]의 [확인 없이 열기]를 누릅니다.
    그래도 열리지 않으면 터미널에서
    `xattr -cr "/Applications/경영진단 Portal.app"` 실행 후 다시 엽니다.
-4. 기록은 `~/감사기록`에 저장됩니다. 크롬·엣지가 있으면 전용 창, 없으면 사파리로 열립니다.
+4. 기록은 `~/감사기록`에 저장됩니다. 화면은 사파리로 열립니다. 끝낼 때는 [설정 → 관리 → 프로그램 끝내기].
 5. 새 판이 나오면 새 `.dmg`의 앱으로 바꾸면 됩니다. 기록은 그대로입니다.
 
 ```text
-AuditRecord-Mac-Intel-3.8.0.dmg  45d08cf859eed8f897d5518c9387a4dd3918681194018cd328d07e6063cab64c
+AuditRecord-Mac-Intel-3.8.0.dmg  e2ce1fe85fc8cc701f6f34de403a78199747d81c5a1d00a6ea2c26ee4b196f79
 ```
 
 받은 파일 확인(맥 터미널): `shasum -a 256 ~/Downloads/AuditRecord-Mac-Intel-3.8.0.dmg`
