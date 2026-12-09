@@ -14,22 +14,24 @@ AuditRecord-Patch-3.8.0.exe  300913795ffb07f4d9e971966b1fc40d79828669e09801b5f2c
 AuditRecord-Patch-3.8.0.zip  0540e7a2b69b18eb1e0698719541da57e33ea27bea813908f272ba8519646b5a
 ```
 
-## 맥(macOS 11 빅서 이상)에서 쓰기
+## 맥(인텔, macOS 11 빅서 이상)에 설치
 
-`AuditRecord-Mac-3.8.0.zip`(약 48MB)을 받아 풀면 `경영진단 Portal.app`과 `읽어보세요.txt`가 나옵니다.
+`AuditRecord-Mac-Intel-3.8.0.dmg`(약 97MB) 하나만 받으면 됩니다. Java가 앱 안에 들어 있어 따로 설치할 것이 없습니다.
+(인텔 맥용입니다. 예: MacBook Pro 2013~2020 인텔 모델)
 
-1. Java 21(무료)을 한 번 설치합니다: https://adoptium.net/temurin/releases/?version=21&os=mac&package=jdk
-   (인텔 맥은 x64, M1·M2 맥은 aarch64의 .pkg)
-2. `경영진단 Portal.app`을 [응용 프로그램] 폴더로 옮깁니다.
-3. 처음 한 번은 Control 키를 누른 채 클릭 → [열기] → [열기]. 그래도 열리지 않으면 터미널에서
+1. 받은 `.dmg`를 두 번 눌러 엽니다.
+2. 열린 창에서 `경영진단 Portal`을 옆의 `Applications` 폴더로 끌어 놓습니다.
+3. 처음 한 번만: [응용 프로그램] 폴더에서 Control 키를 누른 채 클릭 → [열기] → [열기].
+   그래도 열리지 않으면 터미널에서
    `xattr -dr com.apple.quarantine "/Applications/경영진단 Portal.app"` 실행 후 다시 엽니다.
 4. 기록은 `~/감사기록`에 저장됩니다. 크롬·엣지가 있으면 전용 창, 없으면 사파리로 열립니다.
+5. 새 판이 나오면 새 `.dmg`의 앱으로 바꾸면 됩니다. 기록은 그대로입니다.
 
 ```text
-AuditRecord-Mac-3.8.0.zip  a31f8d0d2e6eb316d76ce76c60559a00731327a0e94cc11b146d823af9b2f961
+AuditRecord-Mac-Intel-3.8.0.dmg  32981c494b7e8c063f4236c40bf9cf74e2102add3e133a382d0cb1a3f443af56
 ```
 
-받은 파일 확인(맥 터미널): `shasum -a 256 AuditRecord-Mac-3.8.0.zip`
+받은 파일 확인(맥 터미널): `shasum -a 256 ~/Downloads/AuditRecord-Mac-Intel-3.8.0.dmg`
 
 ## 처음 설치 (윈도우)
 

@@ -9,8 +9,10 @@ LOG="$DATA/logs/mac-start.log"
 
 # Java 21 이상 찾기
 JAVA=""
+# 앱 안에 Java가 들어 있으면(설치 파일판) 그것을 쓴다
+[ -x "$RES/runtime/bin/java" ] && JAVA="$RES/runtime/bin/java"
 JH=""; [ -x /usr/libexec/java_home ] && JH="$(/usr/libexec/java_home -v 21+ 2>/dev/null)"
-for H in "$JH" /Library/Java/JavaVirtualMachines/*/Contents/Home "$HOME"/Library/Java/JavaVirtualMachines/*/Contents/Home \
+[ -z "$JAVA" ] && for H in "$JH" /Library/Java/JavaVirtualMachines/*/Contents/Home "$HOME"/Library/Java/JavaVirtualMachines/*/Contents/Home \
          /opt/homebrew/opt/openjdk*/libexec/openjdk.jdk/Contents/Home /usr/local/opt/openjdk*/libexec/openjdk.jdk/Contents/Home; do
   [ -n "$H" ] && [ -x "$H/bin/java" ] || continue
   V="$("$H/bin/java" -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -1)"
