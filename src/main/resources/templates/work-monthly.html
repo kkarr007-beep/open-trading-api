@@ -28,6 +28,33 @@
     </form>
 </section>
 
+<!-- 직접 적거나 붙여 넣어 등록 -->
+<section class="card no-print" id="add" th:if="${pv == null}">
+    <div class="card-head"><h2 th:text="|${ymLabel} 업무 직접 등록|"></h2><span class="sub">보고서 파일 없이 적거나, 엑셀·한글 표를 복사해 한꺼번에 붙여 넣습니다. 같은 이름의 진행 중 월간 업무가 있으면 이어서 고칩니다.</span></div>
+    <form method="post" action="/work/monthly/manual" data-write="1">
+        <input type="hidden" name="month" th:value="${ym}" />
+        <details class="wk-paste" open>
+            <summary>엑셀·한글 표에서 한꺼번에 붙여 넣기</summary>
+            <p class="hint">첫 줄이 제목(구분·추진항목·주요내용·시작·끝)이면 그에 맞춰, 없으면 왼쪽부터 구분·추진항목·주요내용·시작·끝 순서로 넣습니다.
+                한 줄에 하나씩 적은 글은 추진항목으로 들어갑니다. 날짜는 12/10, 12.10, 12월 10일, 12/7~12/20 모두 됩니다. 비운 날짜는 그 달 전체입니다.</p>
+            <textarea data-paste-box="mo-add" rows="5" aria-label="붙여 넣을 표나 글" placeholder="구분	추진항목	주요내용	시작	끝"></textarea>
+            <p class="row-actions"><button type="button" class="btn" data-paste-fill="mo-add">표에 채우기</button></p>
+        </details>
+        <div class="table-wrap"><table class="data mo-edit" id="mo-add" data-paste-cols="cat,item,detail,start,due" th:attr="data-paste-year=${#strings.substring(ym, 0, 4)}">
+            <thead><tr><th scope="col">구분</th><th scope="col">추진항목</th><th scope="col">주요내용</th><th scope="col">시작</th><th scope="col">끝</th></tr></thead>
+            <tbody><tr th:each="i : ${#numbers.sequence(0, 2)}">
+                <td><input th:name="|cat${i}|" maxlength="30" class="mo-cat" aria-label="구분" /></td>
+                <td><input th:name="|item${i}|" maxlength="200" aria-label="추진항목" /></td>
+                <td><textarea th:name="|detail${i}|" rows="1" maxlength="4000" aria-label="주요내용"></textarea></td>
+                <td><input type="date" th:name="|start${i}|" aria-label="시작" /></td>
+                <td><input type="date" th:name="|due${i}|" aria-label="끝" /></td>
+            </tr></tbody>
+        </table></div>
+        <p class="row-actions"><button type="button" class="btn" data-add-row="mo-add">줄 더하기</button>
+            <button type="submit" class="btn btn-primary">등록</button></p>
+    </form>
+</section>
+
 <!-- 미리보기: 고쳐서 등록 -->
 <section class="card" id="preview" th:if="${pv != null}">
     <div class="card-head"><h2 th:text="|보고서 미리보기 — ${pv.fileName}|">미리보기</h2></div>

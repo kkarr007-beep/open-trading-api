@@ -422,6 +422,9 @@ table.data tbody th { background: transparent; color: var(--ink); }
 .mo-chip.late { background: var(--badge-bad-bg); color: var(--badge-bad-ink); }
 .mo-grid thead th a { color: inherit; }
 .wk-grid th[scope=row] { width: 110px; }
+.wk-paste { margin: 0 0 12px; padding: 10px 14px; border: 1px dashed var(--line); border-radius: 10px; background: var(--paper-2); }
+.wk-paste summary { cursor: pointer; font-weight: 600; }
+.wk-paste textarea { width: 100%; font-size: 13px; font-family: inherit; }
 .wk-grid .wk-off { background: var(--paper-2); }
 .wk-grid thead th small { display: block; font-weight: 400; }
 td.pre { white-space: pre-wrap; }

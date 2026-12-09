@@ -265,6 +265,29 @@ public class WorkController {
         return Web.reply(req, op, op.ok ? "/work/monthly?m=" + op.id : null);
     }
 
+    /** 월간 계획: 보고서 없이 직접 적거나 붙여 넣은 줄을 그 달 업무로. 비운 날짜는 그 달 1일~말일. */
+    @PostMapping("/work/monthly/manual")
+    public Object monthlyManual(@RequestParam Map<String, String> p, HttpServletRequest req) {
+        java.time.YearMonth ym0;
+        try { ym0 = java.time.YearMonth.parse(Txt.str(p.get("month"))); } catch (Exception e) { ym0 = java.time.YearMonth.from(Kst.today()); }
+        final java.time.YearMonth ym = ym0;
+        String month = ym.toString(), first = ym.atDay(1).toString(), last = ym.atEndOfMonth().toString();
+        Op op = work.change("월간 업무 등록", () -> {
+            int made = 0, upd = 0;
+            for (int i = 0; i < 100; i++) {
+                if (Txt.blank(p.get("item" + i))) continue;
+                java.time.LocalDate s = Work.date(Txt.str(p.get("start" + i))), d = Work.date(Txt.str(p.get("due" + i)));
+                String res = work.upsertMonthly(month, Txt.str(p.get("cat" + i)), p.get("item" + i), Txt.str(p.get("detail" + i)),
+                    s == null ? (d == null ? first : "") : s.toString(), d == null ? last : d.toString());
+                if (res == null) continue;
+                if (res.startsWith("new:")) made++; else upd++;
+            }
+            if (made + upd == 0) return Op.bad("등록할 업무를 한 줄 이상 적어 주세요.");
+            return Op.ok(ym.getMonthValue() + "월 업무 " + (made + upd) + "건을 등록했습니다(새 업무 " + made + "건, 이어 받은 업무 " + upd + "건). 달력·주간 계획에도 함께 나옵니다.", month);
+        });
+        return Web.reply(req, op, op.ok ? "/work/monthly?m=" + month : null);
+    }
+
     /** 연간 정기 현황에서 바로 정기 업무를 만든다. 고른 달마다 이행 칸이 생긴다. */
     @PostMapping("/work/annual/new")
     public Object annualNew(@RequestParam Map<String, String> p, HttpServletRequest req) {

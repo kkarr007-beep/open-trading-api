@@ -818,3 +818,157 @@ document.addEventListener("click", function (e) {
     if (first) first.focus();
   });
 })();
+
+/*
+ * 일괄 붙여 넣기: 엑셀·한글·워드 표나 여러 줄 글을 등록 표에 한꺼번에 채운다.
+ * 표: <table data-paste-cols="cat,item,detail,owner,start,due" data-paste-year="2026"> 줄마다 칸 이름이 cat0, item0 …
+ * 1) 표의 칸에 바로 붙여 넣으면 그 칸부터 오른쪽·아래로 채운다(엑셀처럼).
+ * 2) [data-paste-box="표 id"] 글 상자에 붙여 넣고 [data-paste-fill="표 id"] 단추를 누르면 첫 줄 제목(구분·업무·내용…)을 보고 칸을 맞춘다.
+ * 등록은 사람이 확인한 뒤 [등록] 단추로 한다.
+ */
+(function () {
+  var ALIAS = {
+    cat: ["구분", "분류", "분야", "카테고리"],
+    item: ["업무", "업무명", "추진항목", "항목", "과제", "제목", "할일", "할 일"],
+    detail: ["내용", "주요내용", "세부내용", "상세", "비고", "메모"],
+    owner: ["담당", "담당자", "주관"],
+    start: ["시작", "시작일", "착수"],
+    due: ["기한", "마감", "끝", "종료", "종료일", "완료", "완료예정", "일자", "날짜"],
+    period: ["기간", "일정", "추진일정", "추진기간", "시기"]
+  };
+  function parse(text) {
+    text = String(text || "").replace(/\r\n?/g, "\n").replace(/\n+$/, "");
+    // 엑셀 칸 안 줄바꿈("…")을 고려해 탭·줄로 나눈다
+    var rows = [], row = [], cell = "", q = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; continue; }
+      if (c === '"' && cell === "") { q = true; continue; }
+      if (c === "\t") { row.push(cell); cell = ""; continue; }
+      if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; continue; }
+      cell += c;
+    }
+    row.push(cell); rows.push(row);
+    return rows.map(function (r) { return r.map(function (x) { return x.trim(); }); })
+      .filter(function (r) { return r.some(function (x) { return x !== ""; }); });
+  }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  // 12/10, 12.10, 12월 10일, 2026-12-10, 2026.12.10 → 2026-12-10
+  function toDate(v, year) {
+    v = String(v || "").trim();
+    var m = v.match(/(\d{4})\s*[-.\/년]\s*(\d{1,2})\s*[-.\/월]\s*(\d{1,2})/);
+    if (m) return m[1] + "-" + pad(+m[2]) + "-" + pad(+m[3]);
+    m = v.match(/(\d{1,2})\s*[.\/월-]\s*(\d{1,2})/);
+    if (m && +m[1] >= 1 && +m[1] <= 12 && +m[2] >= 1 && +m[2] <= 31) return year + "-" + pad(+m[1]) + "-" + pad(+m[2]);
+    return "";
+  }
+  // "12/7~12/11" 같은 기간 한 칸 → [시작, 끝]
+  function range(v, year) {
+    var p = String(v || "").split(/\s*[~∼～]\s*/);
+    if (p.length !== 2) return null;
+    var a = toDate(p[0], year), b = toDate(p[1], year);
+    if (a && !b && /^\d{1,2}$/.test(p[1].trim())) b = a.slice(0, 8) + pad(+p[1]);
+    return a && b ? [a, b] : null;
+  }
+  function cleanItem(v) { return String(v || "").replace(/^\s*(?:[-•·○◦▪■□*]|\d+[.)]|[가-하][.)])\s*/, ""); }
+  function ensureRows(body, n) {
+    while (body.rows.length < n && body.rows.length < 100) {
+      var b = document.querySelector('[data-add-row="' + body.parentNode.id + '"]');
+      if (b) b.click(); else break;
+    }
+  }
+  function field(tr, key) { return tr.querySelector('[name^="' + key + '"]'); }
+  function setVal(f, v, year, key) {
+    if (!f || v == null) return;
+    if (f.tagName === "SELECT") {
+      var o = Array.prototype.find.call(f.options, function (x) { return x.text.trim() === v || x.value === v; });
+      if (o) f.value = o.value;
+      return;
+    }
+    if (f.type === "date") { var d = toDate(v, year); if (d) f.value = d; return; }
+    if (f.type === "checkbox") return;
+    f.value = key === "item" ? cleanItem(v) : v;
+  }
+  function firstEmptyRow(body) {
+    for (var i = 0; i < body.rows.length; i++) {
+      var it = field(body.rows[i], "item");
+      if (it && !it.value.trim()) return i;
+    }
+    return body.rows.length;
+  }
+  function fill(table, rows, startRow, cols) {
+    var body = table.tBodies[0], year = table.getAttribute("data-paste-year") || String(new Date().getFullYear());
+    ensureRows(body, startRow + rows.length);
+    var n = 0;
+    rows.forEach(function (r, i) {
+      var tr = body.rows[startRow + i];
+      if (!tr) return;
+      r.forEach(function (v, j) {
+        var key = cols[j];
+        if (!key) return;
+        if (key === "period" && !range(v, year)) key = "due";
+        if ((key === "start" || key === "due" || key === "period") && range(v, year)) {
+          var rg = range(v, year);
+          setVal(field(tr, "start"), rg[0], year, "start");
+          setVal(field(tr, "due"), rg[1], year, "due");
+          return;
+        }
+        setVal(field(tr, key), v, year, key);
+      });
+      var use = tr.querySelector('input[type=checkbox][name^="use"]');
+      if (use) use.checked = true;
+      n++;
+    });
+    return n;
+  }
+  function headerCols(row, cols) {
+    var out = [], hit = 0;
+    row.forEach(function (h) {
+      var k = null, t = h.replace(/\s/g, "");
+      Object.keys(ALIAS).forEach(function (key) {
+        if (!k && (cols.indexOf(key) >= 0 || (key === "period" && cols.indexOf("due") >= 0)) && ALIAS[key].some(function (a) { return t === a.replace(/\s/g, ""); })) k = key;
+      });
+      if (k === "due" && out.indexOf("due") >= 0) k = null;
+      if (k) hit++;
+      out.push(k);
+    });
+    return hit >= 1 && hit >= Math.ceil(row.length / 2) ? out : null;
+  }
+  function note(table, text) {
+    var id = table.id + "-paste-note", el = document.getElementById(id);
+    if (!el) { el = document.createElement("p"); el.id = id; el.className = "banner ok"; el.setAttribute("role", "status"); table.closest(".table-wrap").before(el); }
+    el.textContent = text;
+  }
+  // 1) 상자에 붙여 넣고 채우기
+  document.addEventListener("click", function (event) {
+    var b = event.target.closest("[data-paste-fill]");
+    if (!b) return;
+    var id = b.getAttribute("data-paste-fill"), table = document.getElementById(id), box = document.querySelector('[data-paste-box="' + id + '"]');
+    if (!table || !box) return;
+    var rows = parse(box.value), cols = table.getAttribute("data-paste-cols").split(",");
+    if (!rows.length) { box.focus(); return; }
+    var map = headerCols(rows[0], cols);
+    if (map) rows.shift();
+    else if (rows.every(function (r) { return r.length === 1; })) map = ["item"];
+    else map = cols;
+    var n = fill(table, rows, firstEmptyRow(table.tBodies[0]), map);
+    box.value = "";
+    note(table, n + "줄을 표에 채웠습니다. 확인하고 고친 뒤 [등록]을 누르세요.");
+    var f = table.tBodies[0].rows[0] && field(table.tBodies[0].rows[0], "item"); if (f) f.scrollIntoView({ block: "center" });
+  });
+  // 2) 표 칸에 바로 붙여 넣기(여러 칸·여러 줄일 때만 가로챈다)
+  document.addEventListener("paste", function (event) {
+    var f = event.target, table = f && f.closest && f.closest("table[data-paste-cols]");
+    if (!table || !f.name) return;
+    var text = (event.clipboardData || window.clipboardData).getData("text");
+    if (!/[\t\n]/.test(String(text).replace(/\n+$/, ""))) return;
+    event.preventDefault();
+    var cols = table.getAttribute("data-paste-cols").split(","), key = f.name.replace(/\d+$/, ""), at = cols.indexOf(key);
+    if (at < 0) return;
+    var tr = f.closest("tr"), start = Array.prototype.indexOf.call(table.tBodies[0].rows, tr);
+    var rows = parse(text), map = headerCols(rows[0], cols);
+    if (map) rows.shift(); else map = cols.slice(at);
+    var n = fill(table, rows, start, map);
+    note(table, n + "줄을 붙여 넣었습니다. 확인하고 고친 뒤 [등록]을 누르세요.");
+  });
+})();

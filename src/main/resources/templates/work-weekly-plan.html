@@ -34,8 +34,16 @@
     <div class="card-head"><h2>주간 업무 등록</h2><span class="sub">업무명만 적어도 됩니다. 기한을 비우면 이 주 금요일. 같은 이름의 진행 중 업무가 있으면 새로 만들지 않고 날짜·내용을 이어서 고칩니다.</span></div>
     <form method="post" action="/work/weekly/save" data-write="1">
         <input type="hidden" name="w" th:value="${w}" />
+        <details class="wk-paste">
+            <summary>엑셀·한글 표에서 한꺼번에 붙여 넣기</summary>
+            <p class="hint">표를 복사(Ctrl+C)해 아래 상자에 붙여 넣고 [표에 채우기]를 누르세요. 첫 줄이 제목(구분·업무·내용·담당·시작·기한)이면 그에 맞춰 넣고,
+                제목이 없으면 왼쪽부터 구분·업무·내용·담당·시작·기한 순서로 넣습니다. 한 줄에 하나씩 적은 글은 업무명으로 들어갑니다.
+                날짜는 12/10, 12.10, 12월 10일, 12/7~12/11 모두 됩니다. 아래 표의 칸에 바로 붙여 넣어도 됩니다.</p>
+            <textarea data-paste-box="wk-add" rows="5" aria-label="붙여 넣을 표나 글" placeholder="구분	업무	내용	담당	시작	기한"></textarea>
+            <p class="row-actions"><button type="button" class="btn" data-paste-fill="wk-add">표에 채우기</button></p>
+        </details>
         <datalist id="wk-cats"><option th:each="c : ${v.cats}" th:value="${c}"></option></datalist>
-        <div class="table-wrap"><table class="data mo-edit" id="wk-add">
+        <div class="table-wrap"><table class="data mo-edit" id="wk-add" data-paste-cols="cat,item,detail,owner,start,due" th:attr="data-paste-year=${#strings.substring(w, 0, 4)}">
             <thead><tr><th scope="col">구분</th><th scope="col">업무</th><th scope="col">내용</th><th scope="col">담당</th><th scope="col">시작</th><th scope="col">기한</th></tr></thead>
             <tbody><tr th:each="i : ${#numbers.sequence(0, 4)}">
                 <td><input th:name="|cat${i}|" list="wk-cats" maxlength="30" class="mo-cat" aria-label="구분" placeholder="예) 업무진단" /></td>
