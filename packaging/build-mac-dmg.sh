@@ -15,6 +15,8 @@ python3 "$ROOT/packaging/mac/icns.py" "$ROOT/packaging/audit-record.png" "$APP/C
 cp "$ROOT/target/audit-record.jar" "$APP/Contents/Resources/app/"
 cp "$ROOT"/target/lib/*.jar "$APP/Contents/Resources/app/lib/"
 cp -R "$RT" "$APP/Contents/Resources/runtime"
+# 읽기 전용 파일이 있으면 맥에서 보안 표시(xattr)를 지울 수 없으므로 모두 쓰기 가능으로
+chmod -R u+w "$STAGE"
 cp "$ROOT/packaging/mac/설치 안내.txt" "$STAGE/"
 # 맥 HFS+는 한글 이름을 자모로 풀어(NFD) 저장하므로 미리 풀어 둔다
 python3 -c 'import os,sys,unicodedata as u
