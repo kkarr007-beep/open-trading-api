@@ -1,5 +1,6 @@
 #!/bin/sh
 # 맥 설치 파일(.dmg)을 만든다. Java 실행 환경을 앱 안에 넣어 따로 설치할 필요가 없다.
+# libdmg-hfsplus의 ASCIIToUnicode는 UTF-8을 UTF-16으로 바꾸도록 고친 것을 써야 한글 이름이 깨지지 않는다.
 # 사용: build-mac-dmg.sh <판 번호> <만들 dmg 경로> <맥용 Java 실행 환경 폴더(jlink 결과)> <libdmg-hfsplus 빌드 폴더>
 #   실행 환경 만들기 예: jlink --module-path <맥 JDK>/Contents/Home/jmods --add-modules $(cat packaging/mac/modules.txt)
 #                         --strip-java-debug-attributes --no-man-pages --no-header-files --compress=zip-6 --output rt-mac-x64

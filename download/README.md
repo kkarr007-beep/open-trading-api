@@ -22,13 +22,15 @@ AuditRecord-Patch-3.8.0.zip  0540e7a2b69b18eb1e0698719541da57e33ea27bea813908f27
 1. 받은 `.dmg`를 두 번 눌러 엽니다.
 2. 열린 창에서 `경영진단 Portal`을 옆의 `Applications` 폴더로 끌어 놓습니다.
 3. 처음 한 번만: [응용 프로그램] 폴더에서 Control 키를 누른 채 클릭 → [열기] → [열기].
+   "개발자를 확인할 수 없기 때문에 열 수 없습니다"가 나오면 [확인] 후
+   [시스템 환경설정 → 보안 및 개인 정보 보호 → 일반]의 [확인 없이 열기]를 누릅니다.
    그래도 열리지 않으면 터미널에서
    `xattr -dr com.apple.quarantine "/Applications/경영진단 Portal.app"` 실행 후 다시 엽니다.
 4. 기록은 `~/감사기록`에 저장됩니다. 크롬·엣지가 있으면 전용 창, 없으면 사파리로 열립니다.
 5. 새 판이 나오면 새 `.dmg`의 앱으로 바꾸면 됩니다. 기록은 그대로입니다.
 
 ```text
-AuditRecord-Mac-Intel-3.8.0.dmg  32981c494b7e8c063f4236c40bf9cf74e2102add3e133a382d0cb1a3f443af56
+AuditRecord-Mac-Intel-3.8.0.dmg  8f12339dc3acacfd48ec1829bf57bcde828fedc684ea82ea0ceeacf38a350a8e
 ```
 
 받은 파일 확인(맥 터미널): `shasum -a 256 ~/Downloads/AuditRecord-Mac-Intel-3.8.0.dmg`
