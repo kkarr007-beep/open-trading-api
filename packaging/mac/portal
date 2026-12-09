@@ -22,14 +22,16 @@ if [ -z "$JAVA" ]; then
   exit 1
 fi
 
-CP="$RES/app/audit-record.jar:$RES/app/lib/*"
+# 경로에 한글·빈칸이 있어도 되도록 앱 폴더 안에서 상대 경로로 실행한다
+cd "$RES/app" || exit 1
+export LC_ALL="${LC_ALL:-en_US.UTF-8}"
+CP="audit-record.jar:lib/*"
 # 이미 켜져 있으면 화면만 다시 연다 (프로그램이 알아서 창을 앞으로 가져오고 바로 끝난다)
 if curl -s --max-time 2 "$URL/ping" 2>/dev/null | grep -q "audit-record"; then
   exec "$JAVA" -Djava.awt.headless=true -cp "$CP" local.audit.App "--audit.home=$DATA"
 fi
 
 # 프로그램 켜기 (뒤에서 돈다). 크롬·엣지가 있으면 전용 창으로, 없으면 사파리로 연다.
-cd "$DATA" || exit 1
 nohup "$JAVA" -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Dapple.awt.UIElement=true -Djava.awt.headless=true \
   -cp "$CP" local.audit.App "--audit.home=$DATA" >"$LOG" 2>&1 &
 

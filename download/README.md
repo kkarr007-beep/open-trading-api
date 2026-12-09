@@ -1,24 +1,41 @@
 # 내려받기
 
-## 3.7.0판으로 바꾸기 (패치)
+## 3.8.0판으로 바꾸기 (패치)
 
-이미 설치해서 쓰고 있으면(감사기록 1.3.0판 이상, 감사 포털 1.4.0~1.6.0판) `AuditRecord-Patch-3.7.0.exe` 하나만 받아 실행합니다.
+이미 설치해서 쓰고 있으면(감사기록 1.3.0판 이상, 감사 포털 1.4.0~1.6.0판) `AuditRecord-Patch-3.8.0.exe` 하나만 받아 실행합니다.
 파일 이름을 누른 뒤 오른쪽 위 **Download raw file** 단추로 받습니다. 프로그램 창은 먼저 닫습니다.
 
-- exe가 막히면 `AuditRecord-Patch-3.7.0.zip`을 받아 풀고 `apply-patch.cmd`를 실행합니다.
+- exe가 막히면 `AuditRecord-Patch-3.8.0.zip`을 받아 풀고 `apply-patch.cmd`를 실행합니다.
 - 패치는 프로그램 파일(audit-record.jar) 하나만 바꿉니다. 기록과 자료(사용자 폴더\감사기록)는 그대로 둡니다.
 - exe 패치는 바탕화면·시작 메뉴의 이름도 **경영진단 Portal**로 바꿉니다. zip의 apply-patch.cmd는 프로그램 파일만 바꾸므로 바로가기 이름은 예전 그대로 남습니다.
 
 ```text
-AuditRecord-Patch-3.7.0.exe  8f4a7f0bdb3cdfa81a2ffbd580e248de9e96a781435f9bfdcb5f9b98117b2813
-AuditRecord-Patch-3.7.0.zip  22cd7995ba9a298faa03ad44f7f9449910edc3163d80a9e2337c225f04764974
+AuditRecord-Patch-3.8.0.exe  300913795ffb07f4d9e971966b1fc40d79828669e09801b5f2c1a2e314e71941
+AuditRecord-Patch-3.8.0.zip  0540e7a2b69b18eb1e0698719541da57e33ea27bea813908f272ba8519646b5a
 ```
 
-## 처음 설치
+## 맥(macOS 11 빅서 이상)에서 쓰기
+
+`AuditRecord-Mac-3.8.0.zip`(약 48MB)을 받아 풀면 `경영진단 Portal.app`과 `읽어보세요.txt`가 나옵니다.
+
+1. Java 21(무료)을 한 번 설치합니다: https://adoptium.net/temurin/releases/?version=21&os=mac&package=jdk
+   (인텔 맥은 x64, M1·M2 맥은 aarch64의 .pkg)
+2. `경영진단 Portal.app`을 [응용 프로그램] 폴더로 옮깁니다.
+3. 처음 한 번은 Control 키를 누른 채 클릭 → [열기] → [열기]. 그래도 열리지 않으면 터미널에서
+   `xattr -dr com.apple.quarantine "/Applications/경영진단 Portal.app"` 실행 후 다시 엽니다.
+4. 기록은 `~/감사기록`에 저장됩니다. 크롬·엣지가 있으면 전용 창, 없으면 사파리로 열립니다.
+
+```text
+AuditRecord-Mac-3.8.0.zip  a31f8d0d2e6eb316d76ce76c60559a00731327a0e94cc11b146d823af9b2f961
+```
+
+받은 파일 확인(맥 터미널): `shasum -a 256 AuditRecord-Mac-3.8.0.zip`
+
+## 처음 설치 (윈도우)
 
 1. `AuditRecord-Setup.exe`(1.6.0판, 약 98MB)를 받아 설치합니다.
    서명이 없어 Windows에서 경고가 뜨면 「추가 정보」 → 「실행」을 누릅니다.
-2. 이어서 위의 `AuditRecord-Patch-3.7.0.exe`를 실행하면 3.7.0판이 됩니다.
+2. 이어서 위의 `AuditRecord-Patch-3.8.0.exe`를 실행하면 3.8.0판이 됩니다.
 
 ```text
 AuditRecord-Setup.exe  b31112f89aea70c12416a3fb0c0273e6a0ee32c0deabab650666a3fc0e91d448
