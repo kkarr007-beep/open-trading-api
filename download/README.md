@@ -1,22 +1,22 @@
 # 내려받기
 
-## 3.8.0판으로 바꾸기 (패치)
+## 3.9.0판으로 바꾸기 (패치)
 
-이미 설치해서 쓰고 있으면(감사기록 1.3.0판 이상, 감사 포털 1.4.0~1.6.0판) `AuditRecord-Patch-3.8.0.exe` 하나만 받아 실행합니다.
+이미 설치해서 쓰고 있으면(감사기록 1.3.0판 이상, 감사 포털 1.4.0~1.6.0판) `AuditRecord-Patch-3.9.0.exe` 하나만 받아 실행합니다.
 파일 이름을 누른 뒤 오른쪽 위 **Download raw file** 단추로 받습니다. 프로그램 창은 먼저 닫습니다.
 
-- exe가 막히면 `AuditRecord-Patch-3.8.0.zip`을 받아 풀고 `apply-patch.cmd`를 실행합니다.
+- exe가 막히면 `AuditRecord-Patch-3.9.0.zip`을 받아 풀고 `apply-patch.cmd`를 실행합니다.
 - 패치는 프로그램 파일(audit-record.jar) 하나만 바꿉니다. 기록과 자료(사용자 폴더\감사기록)는 그대로 둡니다.
 - exe 패치는 바탕화면·시작 메뉴의 이름도 **경영진단 Portal**로 바꿉니다. zip의 apply-patch.cmd는 프로그램 파일만 바꾸므로 바로가기 이름은 예전 그대로 남습니다.
 
 ```text
-AuditRecord-Patch-3.8.0.exe  300913795ffb07f4d9e971966b1fc40d79828669e09801b5f2c1a2e314e71941
-AuditRecord-Patch-3.8.0.zip  0540e7a2b69b18eb1e0698719541da57e33ea27bea813908f272ba8519646b5a
+AuditRecord-Patch-3.9.0.exe  c71126952a15394fda3aa6598e06e1b0d370fa7fa6446504d8588bbaf7fe1e78
+AuditRecord-Patch-3.9.0.zip  676f2d6df12c89a4e882804be8f66d168424937ed68f8e1f5428f666aff6238c
 ```
 
 ## 맥(인텔, macOS 11 빅서 이상)에 설치
 
-`AuditRecord-Mac-Intel-3.8.0.dmg`(약 97MB) 하나만 받으면 됩니다. Java가 앱 안에 들어 있어 따로 설치할 것이 없습니다.
+`AuditRecord-Mac-Intel-3.9.0.dmg`(약 97MB) 하나만 받으면 됩니다. Java가 앱 안에 들어 있어 따로 설치할 것이 없습니다.
 (인텔 맥용입니다. 예: MacBook Pro 2013~2020 인텔 모델)
 
 1. 받은 `.dmg`를 두 번 눌러 엽니다.
@@ -30,16 +30,16 @@ AuditRecord-Patch-3.8.0.zip  0540e7a2b69b18eb1e0698719541da57e33ea27bea813908f27
 5. 새 판이 나오면 새 `.dmg`의 앱으로 바꾸면 됩니다. 기록은 그대로입니다.
 
 ```text
-AuditRecord-Mac-Intel-3.8.0.dmg  e2ce1fe85fc8cc701f6f34de403a78199747d81c5a1d00a6ea2c26ee4b196f79
+AuditRecord-Mac-Intel-3.9.0.dmg  12e59b40ff3eda48e26c7718bbf9453288892890668a029f9f4de425c9febf80
 ```
 
-받은 파일 확인(맥 터미널): `shasum -a 256 ~/Downloads/AuditRecord-Mac-Intel-3.8.0.dmg`
+받은 파일 확인(맥 터미널): `shasum -a 256 ~/Downloads/AuditRecord-Mac-Intel-3.9.0.dmg`
 
 ## 처음 설치 (윈도우)
 
 1. `AuditRecord-Setup.exe`(1.6.0판, 약 98MB)를 받아 설치합니다.
    서명이 없어 Windows에서 경고가 뜨면 「추가 정보」 → 「실행」을 누릅니다.
-2. 이어서 위의 `AuditRecord-Patch-3.8.0.exe`를 실행하면 3.8.0판이 됩니다.
+2. 이어서 위의 `AuditRecord-Patch-3.9.0.exe`를 실행하면 3.9.0판이 됩니다.
 
 ```text
 AuditRecord-Setup.exe  b31112f89aea70c12416a3fb0c0273e6a0ee32c0deabab650666a3fc0e91d448
