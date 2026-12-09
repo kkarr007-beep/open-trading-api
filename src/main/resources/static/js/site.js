@@ -332,6 +332,26 @@
   document.querySelectorAll("[data-theme-set]").forEach(function (button) {
     button.addEventListener("click", function () { applyTheme(button.getAttribute("data-theme-set") || "system"); });
   });
+  // 맥에서는 단축키 표시를 ⌘로
+  if (/Mac/.test(navigator.platform || navigator.userAgent)) {
+    document.querySelectorAll("kbd").forEach(function (k) { if (/^Ctrl[ +]?/.test(k.textContent)) k.textContent = k.textContent.replace(/^Ctrl[ +]?/, "⌘ "); });
+  }
+  // 디자인 바꾸기: 화려한 v3 ↔ 단정한 v2
+  function syncLook() {
+    var on = document.documentElement.classList.contains("aurora");
+    document.querySelectorAll("[data-look-toggle]").forEach(function (button) {
+      button.setAttribute("aria-pressed", on ? "true" : "false");
+      button.title = on ? "단정한 디자인으로 바꾸기" : "화려한 디자인으로 바꾸기";
+    });
+  }
+  document.querySelectorAll("[data-look-toggle]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var on = document.documentElement.classList.toggle("aurora");
+      try { localStorage.setItem("audit-look", on ? "aurora" : "classic"); } catch (e) { }
+      syncLook();
+    });
+  });
+  syncLook();
   var stored = document.documentElement.getAttribute("data-theme-choice") || "system";
   try { stored = localStorage.getItem("audit-theme") || stored; } catch (e) { }
   applyTheme(stored);

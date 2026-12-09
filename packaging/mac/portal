@@ -1,0 +1,42 @@
+#!/bin/bash
+# 경영진단 Portal (맥). 프로그램을 켜고 화면을 연다. 이미 켜져 있으면 화면만 다시 연다.
+# 기록은 홈 폴더의 '감사기록' 폴더에 남는다. 인터넷으로 보내지 않는다.
+RES="$(cd "$(dirname "$0")/../Resources" && pwd)"
+DATA="$HOME/감사기록"
+URL="http://127.0.0.1:47321"
+mkdir -p "$DATA/logs"
+LOG="$DATA/logs/mac-start.log"
+
+# Java 21 이상 찾기
+JAVA=""
+JH=""; [ -x /usr/libexec/java_home ] && JH="$(/usr/libexec/java_home -v 21+ 2>/dev/null)"
+for H in "$JH" /Library/Java/JavaVirtualMachines/*/Contents/Home "$HOME"/Library/Java/JavaVirtualMachines/*/Contents/Home \
+         /opt/homebrew/opt/openjdk*/libexec/openjdk.jdk/Contents/Home /usr/local/opt/openjdk*/libexec/openjdk.jdk/Contents/Home; do
+  [ -n "$H" ] && [ -x "$H/bin/java" ] || continue
+  V="$("$H/bin/java" -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -1)"
+  if [ -n "$V" ] && [ "$V" -ge 21 ] 2>/dev/null; then JAVA="$H/bin/java"; break; fi
+done
+if [ -z "$JAVA" ]; then
+  A="$(osascript -e 'display dialog "경영진단 Portal을 쓰려면 Java 21(무료)이 필요합니다.\n\n열리는 페이지에서 macOS용 JDK 21 .pkg 파일을 받아 설치한 뒤 다시 실행하세요.\n(인텔 맥은 x64, M1·M2 맥은 aarch64)" buttons {"닫기", "설치 페이지 열기"} default button 2 with title "경영진단 Portal" with icon caution' -e 'button returned of result' 2>/dev/null)"
+  [ "$A" = "설치 페이지 열기" ] && open "https://adoptium.net/temurin/releases/?version=21&os=mac&package=jdk"
+  exit 1
+fi
+
+CP="$RES/app/audit-record.jar:$RES/app/lib/*"
+# 이미 켜져 있으면 화면만 다시 연다 (프로그램이 알아서 창을 앞으로 가져오고 바로 끝난다)
+if curl -s --max-time 2 "$URL/ping" 2>/dev/null | grep -q "audit-record"; then
+  exec "$JAVA" -Djava.awt.headless=true -cp "$CP" local.audit.App "--audit.home=$DATA"
+fi
+
+# 프로그램 켜기 (뒤에서 돈다). 크롬·엣지가 있으면 전용 창으로, 없으면 사파리로 연다.
+cd "$DATA" || exit 1
+nohup "$JAVA" -Dfile.encoding=UTF-8 -Dsun.jnu.encoding=UTF-8 -Dapple.awt.UIElement=true -Djava.awt.headless=true \
+  -cp "$CP" local.audit.App "--audit.home=$DATA" >"$LOG" 2>&1 &
+
+# 30초 안에 켜지지 않으면 알린다
+for i in $(seq 1 60); do
+  curl -s --max-time 1 "$URL/ping" 2>/dev/null | grep -q "audit-record" && exit 0
+  sleep 0.5
+done
+osascript -e "display dialog \"프로그램이 켜지지 않았습니다.\n\n기록: $LOG\" buttons {\"확인\"} with title \"경영진단 Portal\" with icon stop" >/dev/null 2>&1
+exit 1
